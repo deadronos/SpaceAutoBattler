@@ -1,5 +1,47 @@
 # Dependency Upgrade Migration Notes
 
+## 2026-12-05 upgrade: vite-plus 1.9 / vitest 5.1 / three 0.187
+
+### Upgraded packages
+
+- **vite-plus**: `1.1.0` -> `1.9.0`
+- **vite** (`@voidzero-dev/vite-plus-core`): `1.1.0` -> `8.4.0` (devDependency alias and both
+  `pnpm.overrides` entries moved from `~1.1.0` to `~8.4.0`)
+- **vitest**, **@vitest/coverage-v8**: `5.0.3` -> `5.1.2`
+- **playwright**, **@playwright/test**: `1.64.0` -> `1.65.2`
+- **three**: `0.186.1` -> `0.187.0` (`@types/three` -> `0.187.0`)
+- **glob**: `13.0.6` -> `15.0.0`
+- **happy-dom**: `20.14.6` -> `21.0.4`
+- **rollup**: `4.64.3` -> `4.70.0`
+- **@vitejs/plugin-react**: `6.1.2` -> `6.3.1`
+- **@rolldown/plugin-babel**: `0.2.4` -> `0.3.2`
+- **zustand**: `5.0.15` -> `5.1.0`
+- **n8ao**: `2.0.1` -> `2.1.0`
+- Patch bumps: `@babel/core` 8.1.5, `@react-three/fiber` 9.8.2, `postprocessing` 6.39.6,
+  `react`/`react-dom`/`react-test-renderer` 19.3.1, `@types/node` 26.6.11, `@types/react` 19.3.3
+
+### Key fixes & notes
+
+1. **Duplicate vite-plus-core blocked typecheck**: an incremental `pnpm update` left a stale
+   `@voidzero-dev/vite-plus-core@1.1.0` copy alongside `8.4.0`, which produced
+   `TS2321` (excessive stack depth) and `TS2322` (plugin array not assignable) in `vite.config.ts`.
+   Regenerating `pnpm-lock.yaml` from scratch (`rm -rf node_modules && pnpm install`) resolved a
+   single core version and cleared both errors. No source changes were required.
+2. **Toolchain major jump**: vite-plus 1.9 vendors vite core 8.4 / vitest 5.1.2, so the `vite`
+   alias override had to move with it; leaving `~1.1.0` in `pnpm.overrides` silently pins the old core.
+3. **No source changes**: three 0.187, glob 15, happy-dom 21 and the React patch bumps are
+   drop-in for this codebase.
+
+### Verification
+
+- `pnpm run typecheck` — pass
+- `pnpm exec vp check` — 0 errors (44 warnings)
+- `pnpm test` — 219 files passed | 1 skipped (1308 tests passed)
+- `pnpm run build` — pass, `.br`/`.gz` assets emitted
+- `pnpm install --frozen-lockfile` — clean
+
+---
+
 ## 2026-10-09 upgrade: vite-plus 1.1 / playwright 1.64 / pixelmatch 8
 
 ### Upgraded packages
