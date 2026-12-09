@@ -24,5 +24,5 @@
 - Rendering, muzzle offsets, turret offsets and explosion sizing follow
   `transform.scale`, so hulls now read as visibly different size tiers.
 
-No RNG or module-level state was added; deterministic outcomes only change where
-the tunneling bug previously caused misses.
+No RNG calls or module-level mutable state were added. For a given seed, outcomes
+change only through the intended hitbox sizing and tunneling fixes.
