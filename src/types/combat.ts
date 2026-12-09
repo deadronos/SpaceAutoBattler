@@ -113,6 +113,8 @@ export interface TurretSpec {
   range: number;
   /** Optional renderer key for projectile visuals. */
   bulletType?: string;
+  /** Optional damage type for this turret's projectiles; falls back to the parent ship's. */
+  damageType?: DamageType;
   /** Optional lower arc limit in radians relative to parent forward. */
   minYaw?: number;
   /** Optional upper arc limit in radians relative to parent forward. */

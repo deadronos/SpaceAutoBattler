@@ -50,7 +50,8 @@ export function createPointDefenseTurret(
     fireRate: 0.35,
     projectileSpeed: 240,
     range: 280,
-    bulletType: 'bullet:laser',
+    // Flak carries the proximity fuse + AoE payload used by point defense.
+    bulletType: 'bullet:flak',
     minYaw: -Math.PI * 0.85,
     maxYaw: Math.PI * 0.85,
     minPitch: -Math.PI * 0.35,
@@ -144,6 +145,8 @@ export function createTorpedoTurret(
     projectileSpeed: 55,
     range: 680,
     bulletType: 'torpedo:standard',
+    // Torpedo warheads are explosive: strong vs hull, weak vs shields.
+    damageType: 'explosive',
     projectileCategory: 'torpedo',
     minYaw: -Math.PI * 0.35,
     maxYaw: Math.PI * 0.35,

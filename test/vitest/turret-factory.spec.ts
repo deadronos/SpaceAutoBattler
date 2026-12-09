@@ -94,6 +94,23 @@ describe('createTurretEntities', () => {
     expect(turret.collider.handle).toBeGreaterThan(0);
   });
 
+  it('copies the turret damageType onto the turret entity', () => {
+    const spec = {
+      offset: new Vector3(0, 0, 2),
+      damage: 9,
+      fireRate: 0.6,
+      projectileSpeed: 80,
+      range: 200,
+      bulletType: 'bullet:ion',
+      damageType: 'ion' as const,
+    };
+    createTurretEntities(state, parent, [spec], new Vector3(), new Quaternion());
+    const turrets = (state.queries.turrets.entities as any[]).filter(
+      (t: any) => t.turret && t.turret.parent?.id === parent.id,
+    );
+    expect(turrets[0].turret.damageType).toBe('ion');
+  });
+
   it('respects explicit priority values', () => {
     const spec = {
       offset: new Vector3(0, -1, 0),

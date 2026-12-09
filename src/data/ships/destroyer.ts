@@ -68,7 +68,7 @@ export const DESTROYER_STATS: ShipStats = {
       minPitch: -Math.PI * 0.25,
       maxPitch: Math.PI * 0.45,
     }),
-    createLaserTurret(new Vector3(0.9, 0.3, 0.6), {
+    createLaserTurret(new Vector3(0.9, 0.3, 0.2), {
       damage: 10,
       fireRate: 1.6,
       range: 600,
@@ -77,7 +77,7 @@ export const DESTROYER_STATS: ShipStats = {
       minPitch: -Math.PI * 0.25,
       maxPitch: Math.PI * 0.45,
     }),
-    createLaserTurret(new Vector3(-0.9, 0.3, 0.6), {
+    createLaserTurret(new Vector3(-0.9, 0.3, 0.2), {
       damage: 10,
       fireRate: 2.0,
       range: 600,

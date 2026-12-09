@@ -61,7 +61,7 @@ are computed from unrounded components.
 | Hull      | maxHp | maxShield | Regen | Speed | Primary DPS | antiFighter | antiCapital | antiProjectile | any   | Total raw DPS | Durability | TTK proxy |
 | --------- | ----- | --------- | ----- | ----- | ----------- | ----------- | ----------- | -------------- | ----- | ------------- | ---------- | --------- |
 | Fighter   | 40    | 43        | 7.0   | 90    | 8.89        | 6.11        | 5.78        | 0.00           | 0.00  | 20.78         | 83         | 4.00      |
-| Corvette  | 75    | 104       | 11.5  | 15    | 10.00       | 19.00       | 0.00        | 11.43          | 6.92  | 47.35         | 179        | 3.78      |
+| Corvette  | 75    | 104       | 11.5  | 45    | 10.00       | 19.00       | 0.00        | 11.43          | 6.92  | 47.35         | 179        | 3.78      |
 | Frigate   | 120   | 123       | 12.0  | 12    | 10.67       | 13.94       | 0.00        | 14.29          | 20.48 | 59.37         | 243        | 4.09      |
 | Destroyer | 250   | 433       | 24.0  | 10    | 16.67       | 40.00       | 31.09       | 0.00           | 15.71 | 103.47        | 683        | 6.60      |
 | Carrier   | 320   | 255       | 13.0  | 7     | 12.73       | 31.20       | 13.85       | 0.00           | 8.46  | 66.23         | 575        | 8.68      |
@@ -101,7 +101,7 @@ factory or derived from `PROJECTILE_CONFIG[bulletType].category` in
 | -------------------------- | ------ | -------- | ----- | ----- | ------------------ | -------- | -------------- | ---------------------------------------------------------------------------------------------- |
 | `createPlasmaTurret`       | 8      | 1.2      | 6.67  | 260   | `bullet:plasma`    | bullet   | any            | none (frigate uses defaults)                                                                   |
 | `createLaserTurret`        | 8      | 1.2      | 6.67  | 260   | `bullet:laser`     | bullet   | antiFighter    | corvette `6/1.0`; destroyer `10/1.6` (×2) and `10/2.0` (×4); carrier `9/1.5`                   |
-| `createPointDefenseTurret` | 5      | 0.35     | 14.29 | 280   | `bullet:laser`     | bullet   | antiProjectile | corvette `damage: 4` (fireRate stays at factory `0.35`)                                        |
+| `createPointDefenseTurret` | 5      | 0.35     | 14.29 | 280   | `bullet:flak`      | bullet   | antiProjectile | corvette `damage: 4` (fireRate stays at factory `0.35`)                                        |
 | `createMissileTurret`      | 20     | 2.8      | 7.14  | 560   | `missile:light`    | missile  | any            | corvette `18/2.6`; destroyer `22` (fireRate stays `2.8`); carrier `22/2.6`                     |
 | `createBeamTurret`         | 16     | 2.2      | 7.27  | 320   | `beam:laser`       | beam     | antiFighter    | fighter `11/1.8`; corvette `14/2.0`; destroyer `18/2.4`; carrier `18/2.5`                      |
 | `createIonTurret`          | 9      | 1.3      | 6.92  | 460   | `bullet:ion`       | bullet   | antiCapital    | none (carrier uses defaults)                                                                   |
@@ -138,9 +138,11 @@ applied to hull / shield / armor):
 
 Hull default damage types come from `HULL_DAMAGE_TYPES`
 (`src/config/progression.ts:147-153`): fighter/corvette kinetic, frigate/
-destroyer plasma, carrier ion. `explosive` is currently **unused** in the
-codebase: it exists only in the `DamageType` union and the effectiveness table
-and is never assigned to a hull, turret override, or projectile.
+destroyer plasma, carrier ion. Turrets can override this per mount through
+`TurretSpec.damageType`, which `updateTurrets` forwards to the projectile;
+`createTorpedoTurret` sets `explosive`, so torpedoes use the explosive row
+above. `createPointDefenseTurret` now fires `bullet:flak`, which carries the
+proximity-fuse/AoE payload defined in `PROJECTILE_CONFIG`.
 
 ### Level bonuses
 
