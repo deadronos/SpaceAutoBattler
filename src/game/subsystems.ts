@@ -42,16 +42,12 @@ export function updateSubsystemStatus(subsystem: Subsystem): void {
 
 export function repairSubsystems(ship: ShipComponent, delta: number): void {
   const repairSpeedMultiplier = ship.captain?.repairSpeed ?? 1.0;
-  const moraleBoost =
-    ship.captain?.moraleAbility?.isActive && ship.captain.moraleAbility.effect === 'repair_boost'
-      ? 2.0
-      : 1.0;
 
   for (const subsystemType of SUBSYSTEM_CONFIG.repairPriority) {
     const subsystem = ship.subsystems[subsystemType];
 
     if (subsystem.hp < subsystem.maxHp) {
-      const repairAmount = subsystem.repairRate * repairSpeedMultiplier * moraleBoost * delta;
+      const repairAmount = subsystem.repairRate * repairSpeedMultiplier * delta;
       subsystem.hp = Math.min(subsystem.maxHp, subsystem.hp + repairAmount);
       updateSubsystemStatus(subsystem);
     }

@@ -36,30 +36,21 @@ describe('subsystems helpers', () => {
     expect(mutable.status).toBe('online');
   });
 
-  it('repairs subsystems in priority order with morale boosts', () => {
+  it('repairs subsystems using the captain repair-speed trait', () => {
     const shipEntity = createTestShip(1, 'blue', new Vector3());
     const ship = shipEntity.ship as ShipComponent;
     ship.subsystems.shields.hp = 0;
-    const initialWeaponHp = ship.subsystems.weapons.maxHp / 2;
-    ship.subsystems.weapons.hp = initialWeaponHp;
-    ship.captain = {
-      accuracy: 1,
-      repairSpeed: 1.5,
-      moraleAbility: {
-        cooldownRemaining: 0,
-        maxCooldown: 10,
-        duration: 5,
-        effect: 'repair_boost',
-        isActive: true,
-        activeUntil: 10,
-      },
-    };
+    ship.subsystems.weapons.hp = ship.subsystems.weapons.maxHp / 2;
 
     repairSubsystems(ship, 1);
+    const baseShieldRepair = ship.subsystems.shields.hp;
 
-    expect(ship.subsystems.shields.hp).toBeGreaterThan(0);
-    expect(ship.subsystems.shields.status).toBe('damaged');
-    expect(ship.subsystems.weapons.hp).toBeGreaterThan(initialWeaponHp);
+    ship.subsystems.shields.hp = 0;
+    ship.captain = { repairSpeed: 1.5 };
+    repairSubsystems(ship, 1);
+
+    expect(baseShieldRepair).toBeGreaterThan(0);
+    expect(ship.subsystems.shields.hp).toBeGreaterThan(baseShieldRepair);
     expect(ship.subsystems.weapons.status).toBe('online');
     expect(ship.subsystems.engine.hp).toBe(ship.subsystems.engine.maxHp);
   });

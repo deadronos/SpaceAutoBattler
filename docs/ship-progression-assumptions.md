@@ -33,12 +33,15 @@ This document outlines the design assumptions and decisions made during the impl
 **Assumption**: Captain traits should be subtle multipliers, not dramatic game changers.
 
 - **Rationale**: Avoids creating "super ships" that dominate through captain RNG
-- **Implementation**: Traits range from 0.8x to 1.2x base values
+- **Implementation**: The repair-speed trait ranges from 0.8x to 1.2x base values
 
-**Assumption**: Morale abilities should be tactical, time-limited advantages.
-
-- **Rationale**: Creates dynamic moments without permanent advantages
-- **Implementation**: 8-12 second durations with 60-90 second cooldowns
+**Resolved (#752)**: The `accuracy` trait and the morale-ability system
+(`MORALE_ABILITIES`, `MoraleAbility`, `MoraleEffectType`, `activateMoraleAbility`,
+`updateCaptainAbilities`) were removed. Accuracy had no combat consumer because
+shots are perfectly aimed with lead prediction, and morale abilities had no
+activation trigger: only the `repair_boost` branch was ever read, and it could
+never become active outside a manual test call. Captain generation now produces
+only the live `repairSpeed` trait, which `repairSubsystems` consumes.
 
 ### 3. Damage Type System
 
@@ -105,10 +108,10 @@ This document outlines the design assumptions and decisions made during the impl
 - **Rationale**: Avoids floating-point precision issues and simplifies testing
 - **Trade-off**: Some precision loss, but more reliable behavior
 
-**Decision**: Integrate with existing AI interrupt system for morale abilities.
+**Decision (#752)**: Remove captain accuracy and morale abilities rather than wiring them.
 
-- **Rationale**: Leverages existing architecture for AI behavior modification
-- **Trade-off**: More complex integration, but consistent with existing patterns
+- **Rationale**: Combat has no accuracy/spread model (shots are aimed with lead prediction), and morale had no designed activation trigger or effect ownership. Wiring them would have been a speculative redesign spanning weapons, turrets, AI intent weights, and repair.
+- **Trade-off**: Fewer captain flavour hooks, but no dead config or half-wired state; the live repair-speed trait remains and is covered by tests.
 
 ### 3. Game Balance
 
@@ -131,7 +134,7 @@ This document outlines the design assumptions and decisions made during the impl
 
 ### 1. Existing Systems
 
-**AI System**: Morale abilities modify AI intent weights temporarily, integrating with existing decision-making.
+**AI System**: No progression hook modifies AI decision-making; captain traits only affect subsystem repair.
 
 **Combat System**: Damage type effectiveness calculated before shield/hull damage application.
 

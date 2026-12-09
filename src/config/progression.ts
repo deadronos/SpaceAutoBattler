@@ -1,9 +1,4 @@
-import type {
-  DamageEffectiveness,
-  DamageType,
-  MoraleEffectType,
-  SubsystemType,
-} from '../types/index.js';
+import type { DamageEffectiveness, DamageType, SubsystemType } from '../types/index.js';
 
 /**
  * Configuration for the ship progression system
@@ -57,42 +52,9 @@ export const CAPTAIN_CONFIG = {
   destroyerCaptainChance: 0.8,
   /** Probability of carrier having a captain */
   carrierCaptainChance: 1.0,
-  /** Range for captain accuracy trait */
-  accuracyRange: [0.85, 1.15] as const,
   /** Range for captain repair speed trait */
   repairSpeedRange: [0.8, 1.2] as const,
-  /** Probability of captain having a morale ability */
-  moraleAbilityChance: 0.7,
 } as const;
-
-// Morale Ability Configuration
-/**
- * Configuration for morale-triggered abilities.
- */
-export const MORALE_ABILITIES: Record<
-  MoraleEffectType,
-  {
-    duration: number;
-    cooldown: number;
-    description: string;
-  }
-> = {
-  aggression_boost: {
-    duration: 10,
-    cooldown: 60,
-    description: 'Increases attack intent weights by 50%',
-  },
-  repair_boost: {
-    duration: 8,
-    cooldown: 90,
-    description: 'Doubles repair rate for all subsystems',
-  },
-  accuracy_boost: {
-    duration: 12,
-    cooldown: 75,
-    description: 'Increases hit chance by 25%',
-  },
-};
 
 // Subsystem Configuration
 /**

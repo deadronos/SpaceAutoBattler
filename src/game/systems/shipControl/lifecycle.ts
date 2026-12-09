@@ -1,9 +1,5 @@
 import type { GameState, ShipEntity } from '../../../types/index.js';
-import {
-  updateCaptainAbilities,
-  repairSubsystems,
-  getSubsystemMultiplier,
-} from '../../progression.js';
+import { repairSubsystems, getSubsystemMultiplier } from '../../progression.js';
 
 const MUZZLE_FLASH_LIFETIME = 0.25;
 
@@ -18,7 +14,6 @@ const MUZZLE_FLASH_LIFETIME = 0.25;
 export function updateShipLifecycle(state: GameState, ship: ShipEntity, delta: number): void {
   ship.ship.cooldown = Math.max(0, ship.ship.cooldown - delta);
 
-  updateCaptainAbilities(ship.ship, state.time, delta);
   repairSubsystems(ship.ship, delta);
 
   // OPTIMIZATION: Use direct subsystem multiplier lookup to avoid allocating
