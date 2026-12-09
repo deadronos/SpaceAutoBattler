@@ -312,13 +312,13 @@ describe('Ship Progression System', () => {
       expect(testShip.levelBonuses.fireRate).toBeCloseTo(LEVEL_BONUSES.fireRate.cap);
     });
 
-    it('stops increasing fire rate beyond its cap', () => {
+    it('shortens the fire cooldown up to its cap', () => {
       const baseFireRate = testShip.fireRate;
 
       levelShipTo(testShip, LEVEL_BONUSES.fireRate.maxLevel + 1);
       const cappedFireRate = testShip.fireRate;
 
-      expect(cappedFireRate).toBeCloseTo(baseFireRate * (1 + LEVEL_BONUSES.fireRate.cap));
+      expect(cappedFireRate).toBeCloseTo(baseFireRate / (1 + LEVEL_BONUSES.fireRate.cap));
 
       levelShipTo(testShip, LEVEL_BONUSES.fireRate.maxLevel + 5);
       expect(testShip.fireRate).toBeCloseTo(cappedFireRate);

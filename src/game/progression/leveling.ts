@@ -1,4 +1,9 @@
-import type { GameState, ShipComponent, ShipLevelBonuses } from '../../types/index.js';
+import type {
+  GameState,
+  ShipComponent,
+  ShipLevelBonuses,
+  TurretEntity,
+} from '../../types/index.js';
 import { calculateLevelBonus, calculateXpForLevel } from '../../config/progression.js';
 import { addProgressionEvent, shouldLogProgressionEvent } from './events.js';
 
@@ -50,13 +55,36 @@ function applyStatBonus(currentValue: number, newBonus: number, previousBonus: n
   return baseStat * (1 + newBonus);
 }
 
+function recoverBaseCooldown(current: number, previousBonus: number): number {
+  if (!Number.isFinite(current) || current === 0) {
+    return 0;
+  }
+  return current * (1 + Math.max(previousBonus, 0));
+}
+
+/**
+ * Applies a fire-rate bonus to a cooldown stat. `fireRate` fields store the
+ * seconds between shots, so a positive bonus shortens the cooldown instead of
+ * lengthening it (the inverse of {@link applyStatBonus}).
+ */
+function applyCooldownBonus(currentValue: number, newBonus: number, previousBonus: number): number {
+  const normalisedPrevious = normaliseBonus(previousBonus);
+  const baseCooldown = recoverBaseCooldown(currentValue, normalisedPrevious);
+  const divisor = 1 + normaliseBonus(newBonus);
+  if (divisor <= 0) {
+    return baseCooldown;
+  }
+  return baseCooldown / divisor;
+}
+
 /**
  * Recalculates and applies stats bonuses to a ship based on its current level.
  * Handles derived stats like maxHp, maxShield, damage, etc.
  *
  * @param {ShipComponent} ship - The ship to update.
+ * @param {Iterable<TurretEntity>} [turrets] - Turrets owned by the ship, scaled alongside it.
  */
-export function applyLevelUpBonuses(ship: ShipComponent): void {
+export function applyLevelUpBonuses(ship: ShipComponent, turrets?: Iterable<TurretEntity>): void {
   const levelBonuses = ensureLevelBonuses(ship);
 
   const hullBonus = normaliseBonus(calculateLevelBonus('hull', ship.level));
@@ -78,7 +106,8 @@ export function applyLevelUpBonuses(ship: ShipComponent): void {
   levelBonuses.shield = shieldBonus;
 
   // Damage
-  ship.damage = applyStatBonus(ship.damage, damageBonus, levelBonuses.damage);
+  const previousDamageBonus = levelBonuses.damage;
+  ship.damage = applyStatBonus(ship.damage, damageBonus, previousDamageBonus);
   levelBonuses.damage = damageBonus;
 
   // Shield Regen
@@ -89,9 +118,32 @@ export function applyLevelUpBonuses(ship: ShipComponent): void {
   );
   levelBonuses.shieldRegen = shieldRegenBonus;
 
-  // Fire Rate
-  ship.fireRate = applyStatBonus(ship.fireRate, fireRateBonus, levelBonuses.fireRate);
+  // Fire Rate: `fireRate` is the seconds-between-shots cooldown, so the bonus shortens it.
+  const previousFireRateBonus = levelBonuses.fireRate;
+  ship.fireRate = applyCooldownBonus(ship.fireRate, fireRateBonus, previousFireRateBonus);
   levelBonuses.fireRate = fireRateBonus;
+
+  // Turrets carry their own copies of damage/cooldown stats, so scale them with the ship.
+  if (turrets) {
+    for (const turret of turrets) {
+      const turretComponent = turret.turret;
+      turretComponent.damage = applyStatBonus(
+        turretComponent.damage,
+        damageBonus,
+        previousDamageBonus,
+      );
+      turretComponent.fireRate = applyCooldownBonus(
+        turretComponent.fireRate,
+        fireRateBonus,
+        previousFireRateBonus,
+      );
+      turretComponent.cooldown = applyCooldownBonus(
+        turretComponent.cooldown,
+        fireRateBonus,
+        previousFireRateBonus,
+      );
+    }
+  }
 
   // Repair Rate: special case - applies to all subsystems
   for (const subsystem of Object.values(ship.subsystems)) {
@@ -134,7 +186,8 @@ export function checkLevelUp(
       });
     }
 
-    applyLevelUpBonuses(ship);
+    const turrets = shipId !== undefined ? state?.turretsByShip?.get(shipId) : undefined;
+    applyLevelUpBonuses(ship, turrets);
     leveledUp = true;
   }
 
