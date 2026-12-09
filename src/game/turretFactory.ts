@@ -46,6 +46,7 @@ export function createTurretEntities(
         projectileSpeed: spec.projectileSpeed,
         range: spec.range,
         bulletType: spec.bulletType,
+        damageType: spec.damageType,
         cooldown: spec.fireRate * state.rng.next(),
         index: idx,
         yaw: 0,

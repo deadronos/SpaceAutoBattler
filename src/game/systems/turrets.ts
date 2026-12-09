@@ -283,6 +283,7 @@ export function updateTurrets(state: GameState, delta: number): void {
           projectileSpeed: t.turret.projectileSpeed,
           range: t.turret.range,
           bulletType: t.turret.bulletType,
+          damageType: t.turret.damageType,
           targetId: target!.id,
           projectileCategory: t.turret.projectileCategory,
         },

@@ -250,6 +250,40 @@ function makeShipWithTurret(
   return ship;
 }
 
+function makeEnemyShip(state: GameState, pos: Vector3): ShipEntity {
+  const rb = makeRigidBodyStub();
+  const enemyShip = {
+    id: state.nextEntityId++,
+    rigidBody: rb as any,
+    collider: { handle: 9999, isValid: () => true } as any,
+    transform: { position: pos.clone(), rotation: new Quaternion(), scale: 1 },
+    ship: {
+      team: 'red',
+      hull: 'fighter' as any,
+      hp: 10,
+      maxHp: 10,
+      shield: 0,
+      maxShield: 0,
+      cooldown: 999,
+      fireRate: 1,
+      damage: 2,
+      projectileSpeed: 10,
+      range: 10,
+      speed: 0,
+      bulletType: 'bullet:ion',
+      velocity: new Vector3(0, 0, 0),
+      angularVelocity: new Vector3(0, 0, 0),
+      lateralAcceleration: 0,
+      motion: createDefaultMotionStats(),
+    },
+    model: 'fighter' as any,
+    shieldRipples: [],
+  } as unknown as ShipEntity;
+
+  applyProgressionDefaults(enemyShip.ship, { maxHpOverride: enemyShip.ship.maxHp });
+  return enemyShip;
+}
+
 describe('Turret system', () => {
   it('fires turret with its own stats and origin', () => {
     const state = makeStateStub();
@@ -320,5 +354,53 @@ describe('Turret system', () => {
     const moved = p.transform.position.clone().sub(expectedWorld);
     // Movement should be along direction; but at least ensure it is close to 0..0.5 units depending on speed*dt
     expect(moved.length()).toBeLessThan(0.5);
+  });
+
+  it('fires with the turret damageType instead of the ship default', () => {
+    const state = makeStateStub();
+    const friendly = makeShipWithTurret(state, 'blue', new Vector3(0, 0, 0), {
+      offset: new Vector3(1, 0, 0),
+      damage: 7,
+      fireRate: 1.0,
+      projectileSpeed: 24,
+      range: 12,
+      bulletType: 'bullet:laser',
+      damageType: 'explosive',
+    });
+    const enemy = makeEnemyShip(state, new Vector3(5, 0, 0));
+
+    (state.queries.ships as any).entities = [friendly, enemy];
+    state.shipById.set(friendly.id, friendly);
+    state.shipById.set(enemy.id, enemy);
+
+    updateGame(state, 0.016);
+
+    const spawned = (state.world.entities as any[]).filter((e: any) => e.projectile);
+    expect(spawned.length).toBe(1);
+    expect(spawned[0].projectile.damageType).toBe('explosive');
+  });
+
+  it('falls back to the ship damageType when the turret has none', () => {
+    const state = makeStateStub();
+    const friendly = makeShipWithTurret(state, 'blue', new Vector3(0, 0, 0), {
+      offset: new Vector3(1, 0, 0),
+      damage: 7,
+      fireRate: 1.0,
+      projectileSpeed: 24,
+      range: 12,
+      bulletType: 'bullet:laser',
+    });
+    const enemy = makeEnemyShip(state, new Vector3(5, 0, 0));
+
+    (state.queries.ships as any).entities = [friendly, enemy];
+    state.shipById.set(friendly.id, friendly);
+    state.shipById.set(enemy.id, enemy);
+
+    updateGame(state, 0.016);
+
+    const spawned = (state.world.entities as any[]).filter((e: any) => e.projectile);
+    expect(spawned.length).toBe(1);
+    // Corvette hull default is kinetic (HULL_DAMAGE_TYPES).
+    expect(spawned[0].projectile.damageType).toBe('kinetic');
   });
 });
