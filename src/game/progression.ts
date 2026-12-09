@@ -1,8 +1,6 @@
 import type {
   ShipComponent,
   Captain,
-  MoraleAbility,
-  MoraleEffectType,
   Subsystem,
   SubsystemType,
   DamageType,
@@ -11,7 +9,6 @@ import type {
 import { SeededRng } from '../utils/rng.js';
 import {
   CAPTAIN_CONFIG,
-  MORALE_ABILITIES,
   HULL_DAMAGE_TYPES,
   HULL_ARMOR_VALUES,
   calculateXpForLevel,
@@ -46,69 +43,12 @@ export function generateCaptain(hull: string, shipSeed: number): Captain | undef
 
   if (!shouldHaveCaptain) return undefined;
 
-  const accuracy = rng.range(CAPTAIN_CONFIG.accuracyRange[0], CAPTAIN_CONFIG.accuracyRange[1]);
   const repairSpeed = rng.range(
     CAPTAIN_CONFIG.repairSpeedRange[0],
     CAPTAIN_CONFIG.repairSpeedRange[1],
   );
 
-  let moraleAbility: MoraleAbility | undefined;
-  if (rng.next() < CAPTAIN_CONFIG.moraleAbilityChance) {
-    const abilityTypes: MoraleEffectType[] = ['aggression_boost', 'repair_boost', 'accuracy_boost'];
-    const selectedType =
-      abilityTypes[Math.floor(rng.next() * abilityTypes.length)] ?? 'aggression_boost';
-    const config = MORALE_ABILITIES[selectedType] ?? MORALE_ABILITIES.aggression_boost;
-
-    moraleAbility = {
-      cooldownRemaining: 0,
-      maxCooldown: config.cooldown,
-      duration: config.duration,
-      effect: selectedType,
-      isActive: false,
-      activeUntil: 0,
-    };
-  }
-
-  return {
-    accuracy,
-    repairSpeed,
-    moraleAbility,
-  };
-}
-
-/**
- * Update captain abilities (cooldowns and active effects)
- */
-export function updateCaptainAbilities(ship: ShipComponent, gameTime: number, delta: number): void {
-  if (!ship.captain?.moraleAbility) return;
-
-  const ability = ship.captain.moraleAbility;
-
-  // Update cooldown
-  if (ability.cooldownRemaining > 0) {
-    ability.cooldownRemaining = Math.max(0, ability.cooldownRemaining - delta);
-  }
-
-  // Check if active effect should expire
-  if (ability.isActive && gameTime >= ability.activeUntil) {
-    ability.isActive = false;
-  }
-}
-
-/**
- * Activate a captain's morale ability
- */
-export function activateMoraleAbility(ship: ShipComponent, gameTime: number): boolean {
-  const ability = ship.captain?.moraleAbility;
-  if (!ability || ability.cooldownRemaining > 0 || ability.isActive) {
-    return false;
-  }
-
-  ability.isActive = true;
-  ability.activeUntil = gameTime + ability.duration;
-  ability.cooldownRemaining = ability.maxCooldown;
-
-  return true;
+  return { repairSpeed };
 }
 
 /**

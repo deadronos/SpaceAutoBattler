@@ -1,12 +1,14 @@
 # Game Balance Report (current)
 
-Date: 2026-10-13 (progression sections updated 2026-12-09 after issue #748)
+Date: 2026-10-13 (progression sections updated 2026-12-09 after issue #748;
+destroyer rebalance applied 2026-12-09 for #752)
 
 This is the canonical, code-grounded balance snapshot for SpaceAutoBattler. It
 supersedes the versioned reports in `docs/gamebalance-report-*.md`, which were
-written against earlier code and contain stale or estimated figures. Nothing in
-this document is a gameplay change: it is a read-only analysis of the current
-source.
+written against earlier code and contain stale or estimated figures. Except for
+the destroyer tuning recorded in
+[Applied destroyer rebalance](#applied-destroyer-rebalance-752), nothing in this
+document is a gameplay change: it is a read-only analysis of the current source.
 
 ## Scope, method & model
 
@@ -63,7 +65,7 @@ are computed from unrounded components.
 | Fighter   | 40    | 43        | 7.0   | 90    | 8.89        | 6.11        | 5.78        | 0.00           | 0.00  | 20.78         | 83         | 4.00      |
 | Corvette  | 75    | 104       | 11.5  | 45    | 10.00       | 19.00       | 0.00        | 11.43          | 6.92  | 47.35         | 179        | 3.78      |
 | Frigate   | 120   | 123       | 12.0  | 12    | 10.67       | 13.94       | 0.00        | 14.29          | 20.48 | 59.37         | 243        | 4.09      |
-| Destroyer | 250   | 433       | 24.0  | 10    | 16.67       | 40.00       | 31.09       | 0.00           | 15.71 | 103.47        | 683        | 6.60      |
+| Destroyer | 250   | 300       | 15.0  | 10    | 16.67       | 33.50       | 31.09       | 0.00           | 15.71 | 96.97         | 550        | 5.67      |
 | Carrier   | 320   | 255       | 13.0  | 7     | 12.73       | 31.20       | 13.85       | 0.00           | 8.46  | 66.23         | 575        | 8.68      |
 
 Derivation notes (all `damage / fireRate`):
@@ -80,16 +82,49 @@ Derivation notes (all `damage / fireRate`):
   PD `5 / 0.35 = 14.29` antiProjectile; 2× plasma `2 × 8 / 1.2 = 13.33` plus
   missile `20 / 2.8 = 7.14` = `20.48` any. Durability `120 + 123 = 243`.
 - **Destroyer** (`src/data/ships/destroyer.ts`): primary `30 / 1.8 = 16.67`;
-  6× laser (`2 × 10 / 1.6` + `4 × 10 / 2.0` = `32.50`) plus beam
-  `18 / 2.4 = 7.50` = `40.00` antiFighter; 2× heavy `2 × 10 / 1.4 = 14.29`
+  6× laser (`2 × 8 / 1.6` + `4 × 8 / 2.0` = `26.00`) plus beam
+  `18 / 2.4 = 7.50` = `33.50` antiFighter; 2× heavy `2 × 10 / 1.4 = 14.29`
   plus 2× torpedo `2 × 42 / 5.0 = 16.80` = `31.09` antiCapital; 2× missile
-  `2 × 22 / 2.8 = 15.71` any. Durability `250 + 433 = 683`.
+  `2 × 22 / 2.8 = 15.71` any. Durability `250 + 300 = 550`.
 - **Carrier** (`src/data/ships/carrier.ts`): primary `28 / 2.2 = 12.73`;
   4× laser `4 × 9 / 1.5 = 24.00` plus beam `18 / 2.5 = 7.20` = `31.20`
   antiFighter; 2× ion `2 × 9 / 1.3 = 13.85` antiCapital; missile
   `22 / 2.6 = 8.46` any. Durability `320 + 255 = 575`. Launched fighters are
   not counted in these gun-DPS figures; each carrier's lifetime sorties are
   capped by `CARRIER_LAUNCH_CONFIG.reserve` (18).
+
+## Applied destroyer rebalance (#752)
+
+The destroyer was the outlier in both offense and sustain: `103.47` raw DPS
+(more than 1.5× the next hull) on top of `683` durability and `24.0` shield
+regen, which exceeded a lone fighter's entire `20.78` DPS. The following was
+applied in `src/data/ships/destroyer.ts`:
+
+- `maxShield: 433 → 300` (shield share of durability `63% → 55%`).
+- `shieldRegen: 24.0 → 15.0` (now `72%` of a fighter's raw DPS instead of
+  `116%`, so a fighter can grind the shield down).
+- Laser battery `10/1.6` (×2) and `10/2.0` (×4) → `8/1.6` and `8/2.0`
+  (antiFighter turret DPS `40.00 → 33.50`).
+
+`maxHp` (250), `armor` (18), `range` (700) and the mount layout are unchanged.
+
+| Metric                               | Before | After  | Change   |
+| ------------------------------------ | ------ | ------ | -------- |
+| Raw DPS                              | 103.47 | 96.97  | −6.3%    |
+| Durability (`maxHp + maxShield`)     | 683    | 550    | −19.5%   |
+| TTK proxy (`durability / DPS`)       | 6.60   | 5.67   | −14.1%   |
+| Shield regen                         | 24.0   | 15.0   | −37.5%   |
+| Duel advantage vs Frigate            | 4.90×  | 3.70×  | −24.5%   |
+| Duel advantage vs Carrier            | 1.86×  | 1.40×  | −24.7%   |
+| Power index (`DPS × durability`)     | 70,673 | 53,332 | −24.5%   |
+| Shield regen as % of fighter raw DPS | 116%   | 72%    | −43.3 pp |
+
+Duel advantage is `(A durability / B DPS) / (B durability / A DPS)`: above `1`
+means A kills B faster than B kills A under the same perfect-uptime proxy. The
+destroyer is still the highest-DPS hull and still beats both hulls in a raw
+exchange, but no longer by the previous margins. `test/vitest/ship-balance-destroyer.spec.ts`
+encodes these bounds (regen below fighter DPS, frigate duel ≤ `4×`, carrier duel
+≤ `1.5×`, TTK proxy ≤ `6`) so the tuning cannot silently regress.
 
 ## Weapon / turret inventory
 
@@ -102,7 +137,7 @@ factory or derived from `PROJECTILE_CONFIG[bulletType].category` in
 | Factory function           | damage | fireRate | DPS   | range | bulletType         | category | priority       | Per-hull overrides                                                                             |
 | -------------------------- | ------ | -------- | ----- | ----- | ------------------ | -------- | -------------- | ---------------------------------------------------------------------------------------------- |
 | `createPlasmaTurret`       | 8      | 1.2      | 6.67  | 260   | `bullet:plasma`    | bullet   | any            | none (frigate uses defaults)                                                                   |
-| `createLaserTurret`        | 8      | 1.2      | 6.67  | 260   | `bullet:laser`     | bullet   | antiFighter    | corvette `6/1.0`; destroyer `10/1.6` (×2) and `10/2.0` (×4); carrier `9/1.5`                   |
+| `createLaserTurret`        | 8      | 1.2      | 6.67  | 260   | `bullet:laser`     | bullet   | antiFighter    | corvette `6/1.0`; destroyer `8/1.6` (×2) and `8/2.0` (×4); carrier `9/1.5`                     |
 | `createPointDefenseTurret` | 5      | 0.35     | 14.29 | 280   | `bullet:flak`      | bullet   | antiProjectile | corvette `damage: 4` (fireRate stays at factory `0.35`)                                        |
 | `createMissileTurret`      | 20     | 2.8      | 7.14  | 560   | `missile:light`    | missile  | any            | corvette `18/2.6`; destroyer `22` (fireRate stays `2.8`); carrier `22/2.6`                     |
 | `createBeamTurret`         | 16     | 2.2      | 7.27  | 320   | `beam:laser`       | beam     | antiFighter    | fighter `11/1.8`; corvette `14/2.0`; destroyer `18/2.4`; carrier `18/2.5`                      |
@@ -172,7 +207,7 @@ XP curve from `XP_CONFIG` (`src/config/progression.ts:16-25`):
   `fireRate`, and current `cooldown` (`src/game/progression/leveling.ts`), so
   turret DPS also multiplies by `×1.495`.
 - Whole-hull raw DPS therefore multiplies by `×1.495` for every hull at max
-  level, before damage-type and accuracy effects.
+  level, before damage-type effects.
 
 Durability scales similarly at max level: `maxHp ×1.50`, `maxShield ×1.50`,
 `shieldRegen ×1.40`.
@@ -180,8 +215,9 @@ Durability scales similarly at max level: `maxHp ×1.50`, `maxShield ×1.50`,
 ## Findings & levers (ranked)
 
 Each finding gives the source symbol/line, the observed value, the risk, and the
-lever to turn. **No lever below is applied in this task** — they are proposals
-for a separate, human-approved balance pass.
+lever to turn. **Except for finding 3, which was applied in #752** (see
+[Applied destroyer rebalance](#applied-destroyer-rebalance-752)), no lever below
+is applied: they remain proposals for a separate, human-approved balance pass.
 
 ### 1. Point-defense dominance (high)
 
@@ -215,19 +251,23 @@ for a separate, human-approved balance pass.
 - **Lever**: reduce `aoeRadius` (e.g. `12 → 8`) and/or torpedo `damage`; both
   are single constants in the cited files.
 
-### 3. Destroyer raw DPS + shield sustain (medium)
+### 3. Destroyer raw DPS + shield sustain (applied in #752)
 
-- **Source**: `src/data/ships/destroyer.ts:15-16` (`maxShield: 433`,
-  `shieldRegen: 24.0`); turret cluster `src/data/ships/destroyer.ts:59-139`.
-- **Observed**: destroyer total raw DPS is **103.47** — more than double any
-  other hull — with `683` durability. Its `24.0` shield regen equals 24 HP/s,
-  so an attacker must sustain >24 DPS just to keep shields from recovering, and
-  the destroyer's own output is 4× that.
-- **Risk**: Destroyers can out-sustain and out-damage equal or smaller forces,
-  producing stalemates or one-sided fights. The large raw-DPS lead also makes
-  destroyer-heavy compositions dominant.
-- **Lever**: lower `shieldRegen` (e.g. `24.0 → 18.0`) to let massed smaller hulls
-  break through; revisit the 6-laser cluster if raw output is the target.
+- **Source**: `src/data/ships/destroyer.ts` (`maxShield`, `shieldRegen`, laser
+  battery); turret cluster in the same file.
+- **Observed before**: destroyer total raw DPS was **103.47** — more than
+  double any other hull — with `683` durability. Its `24.0` shield regen equals
+  24 HP/s, so an attacker had to sustain >24 DPS just to keep shields from
+  recovering, and the destroyer's own output was 4× that.
+- **Risk**: Destroyers could out-sustain and out-damage equal or smaller
+  forces, producing stalemates or one-sided fights, and destroyer-heavy
+  compositions dominated.
+- **Applied**: `maxShield 433 → 300`, `shieldRegen 24.0 → 15.0`, and the six
+  destroyer lasers `10 → 8` damage. Raw DPS is now `96.97`, durability `550`,
+  TTK proxy `5.67`, and shield regen is below a fighter's raw DPS. Full
+  before/after numbers are in
+  [Applied destroyer rebalance](#applied-destroyer-rebalance-752); the bounds
+  are locked by `test/vitest/ship-balance-destroyer.spec.ts`.
 
 ### 4. Missile burst (medium)
 
@@ -281,20 +321,21 @@ for a separate, human-approved balance pass.
 The v2.0.5g report is dated 2025-12-21 and used estimates for several hulls. Key
 differences from the current source:
 
-| Item                          | v2.0.5g (stale)                  | Current source                                                              |
-| ----------------------------- | -------------------------------- | --------------------------------------------------------------------------- |
-| Corvette missile              | `20 / 2.8 ≈ 7.1`                 | `18 / 2.6 = 6.92` (`src/data/ships/corvette.ts:84-85`)                      |
-| Corvette beam                 | `16 / 2.2 ≈ 7.3`                 | `14 / 2.0 = 7.00` (`src/data/ships/corvette.ts:91-95`)                      |
-| Corvette combined DPS         | ~47.8                            | 47.35 (exact, all turrets counted)                                          |
-| Destroyer combined DPS        | "~75-85 (conservative estimate)" | 103.47 (exact; 6 lasers + 2 torpedoes + 2 missiles + beam + primary)        |
-| Destroyer torpedo DPS         | ~8.4 (single turret)             | 16.80 (two torpedo turrets, `src/data/ships/destroyer.ts:118-119`)          |
-| Carrier combined DPS          | "~60-70"                         | 66.23 (exact)                                                               |
-| Carrier missile               | "22 dmg @ ~3.0s cooldown"        | `22 / 2.6 = 8.46` (`src/data/ships/carrier.ts:100-101`)                     |
-| Progression DPS amplification | "~50% at max level"              | Primary `×1.130`; whole-hull `×1.02-1.06` (turrets unscaled, `leveling.ts`) |
-| Report date / basis           | 2025-12-21, partly estimated     | 2026-10-13, fully code-derived                                              |
+| Item                          | v2.0.5g (stale)                  | Current source                                                      |
+| ----------------------------- | -------------------------------- | ------------------------------------------------------------------- |
+| Corvette missile              | `20 / 2.8 ≈ 7.1`                 | `18 / 2.6 = 6.92` (`src/data/ships/corvette.ts:84-85`)              |
+| Corvette beam                 | `16 / 2.2 ≈ 7.3`                 | `14 / 2.0 = 7.00` (`src/data/ships/corvette.ts:91-95`)              |
+| Corvette combined DPS         | ~47.8                            | 47.35 (exact, all turrets counted)                                  |
+| Destroyer combined DPS        | "~75-85 (conservative estimate)" | 96.97 (exact; 6 lasers + 2 torpedoes + 2 missiles + beam + primary) |
+| Destroyer torpedo DPS         | ~8.4 (single turret)             | 16.80 (two torpedo turrets, `src/data/ships/destroyer.ts:118-119`)  |
+| Carrier combined DPS          | "~60-70"                         | 66.23 (exact)                                                       |
+| Carrier missile               | "22 dmg @ ~3.0s cooldown"        | `22 / 2.6 = 8.46` (`src/data/ships/carrier.ts:100-101`)             |
+| Progression DPS amplification | "~50% at max level"              | Whole-hull `×1.495` (primary and turrets scaled, `leveling.ts`)     |
+| Report date / basis           | 2025-12-21, partly estimated     | 2026-10-13, fully code-derived                                      |
 
-Unchanged from v2.0.5g: torpedo `aoeRadius: 12`, PD `fireRate: 0.35`, destroyer
-`shieldRegen: 24.0`, and `brawler` `aggression: 0.9` / `patience: 0.3`.
+Unchanged from v2.0.5g: torpedo `aoeRadius: 12`, PD `fireRate: 0.35`, and
+`brawler` `aggression: 0.9` / `patience: 0.3`. The destroyer `shieldRegen` that
+was `24.0` in v2.0.5g is now `15.0` (applied in #752).
 
 ## Deterministic validation plan (proposed — not implemented here)
 

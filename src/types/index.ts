@@ -37,11 +37,9 @@ export type {
 export type {
   SubsystemType,
   SubsystemStatus,
-  MoraleEffectType,
   ProgressionEvent,
   Subsystem,
   ShipLevelBonuses,
-  MoraleAbility,
   Captain,
 } from './progression.js';
 

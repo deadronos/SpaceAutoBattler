@@ -12,8 +12,8 @@ import {
 export const DESTROYER_STATS: ShipStats = {
   hull: 'destroyer',
   maxHp: 250,
-  maxShield: 433,
-  shieldRegen: 24.0,
+  maxShield: 300,
+  shieldRegen: 15.0,
   damage: 30,
   fireRate: 1.8,
   projectileSpeed: 67,
@@ -60,7 +60,7 @@ export const DESTROYER_STATS: ShipStats = {
     createHeavyTurret(new Vector3(1.6, 0.3, -0.2)),
     createHeavyTurret(new Vector3(-1.6, 0.3, -0.2)),
     createLaserTurret(new Vector3(0.9, 0.3, 0.6), {
-      damage: 10,
+      damage: 8,
       fireRate: 1.6,
       range: 600,
       minYaw: -Math.PI * 0.7,
@@ -69,7 +69,7 @@ export const DESTROYER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.45,
     }),
     createLaserTurret(new Vector3(0.9, 0.3, 0.2), {
-      damage: 10,
+      damage: 8,
       fireRate: 1.6,
       range: 600,
       minYaw: -Math.PI * 0.7,
@@ -78,7 +78,7 @@ export const DESTROYER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.45,
     }),
     createLaserTurret(new Vector3(-0.9, 0.3, 0.2), {
-      damage: 10,
+      damage: 8,
       fireRate: 2.0,
       range: 600,
       minYaw: -Math.PI * 0.7,
@@ -87,7 +87,7 @@ export const DESTROYER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.45,
     }),
     createLaserTurret(new Vector3(-0.9, 0.3, 0.6), {
-      damage: 10,
+      damage: 8,
       fireRate: 2.0,
       range: 600,
       minYaw: -Math.PI * 0.7,
@@ -96,7 +96,7 @@ export const DESTROYER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.45,
     }),
     createLaserTurret(new Vector3(2.1, 0.45, 0.85), {
-      damage: 10,
+      damage: 8,
       fireRate: 2.0,
       projectileSpeed: 250,
       range: 600,
@@ -106,7 +106,7 @@ export const DESTROYER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.55,
     }),
     createLaserTurret(new Vector3(-2.1, 0.45, 0.85), {
-      damage: 10,
+      damage: 8,
       fireRate: 2.0,
       projectileSpeed: 250,
       range: 600,

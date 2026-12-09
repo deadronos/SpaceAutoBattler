@@ -9,8 +9,6 @@ import {
   createSubsystems,
   applySubsystemDamage,
   repairSubsystems,
-  updateCaptainAbilities,
-  activateMoraleAbility,
   calculateEffectiveDamage,
   getEffectiveStats,
   createProgressionDefaults,
@@ -114,47 +112,14 @@ describe('Ship Progression System', () => {
       expect(fighterCaptain).toBeUndefined(); // Fighters don't get captains
     });
 
-    it('should generate captains with valid traits', () => {
+    it('should generate captains with only the live repair-speed trait', () => {
       const captain = generateCaptain('carrier', 12345);
       expect(captain).toBeDefined();
 
       if (captain) {
-        expect(captain.accuracy).toBeGreaterThan(0.8);
-        expect(captain.accuracy).toBeLessThan(1.2);
+        expect(Object.keys(captain)).toEqual(['repairSpeed']);
         expect(captain.repairSpeed).toBeGreaterThan(0.8);
         expect(captain.repairSpeed).toBeLessThan(1.2);
-      }
-    });
-
-    it('should handle morale abilities correctly', () => {
-      const captain = generateCaptain('carrier', 12345);
-      if (captain?.moraleAbility) {
-        testShip.captain = captain;
-
-        const activated = activateMoraleAbility(testShip, 0);
-        expect(activated).toBe(true);
-        expect(captain.moraleAbility.isActive).toBe(true);
-        expect(captain.moraleAbility.cooldownRemaining).toBeGreaterThan(0);
-
-        // Can't activate again while on cooldown
-        const activatedAgain = activateMoraleAbility(testShip, 0);
-        expect(activatedAgain).toBe(false);
-      }
-    });
-
-    it('should update captain abilities over time', () => {
-      const captain = generateCaptain('carrier', 12345);
-      if (captain?.moraleAbility) {
-        testShip.captain = captain;
-        captain.moraleAbility.cooldownRemaining = 10;
-        captain.moraleAbility.isActive = true;
-        captain.moraleAbility.activeUntil = 5;
-
-        // Update with time=6 (past activeUntil)
-        updateCaptainAbilities(testShip, 6, 1);
-
-        expect(captain.moraleAbility.isActive).toBe(false);
-        expect(captain.moraleAbility.cooldownRemaining).toBeLessThan(10);
       }
     });
   });
