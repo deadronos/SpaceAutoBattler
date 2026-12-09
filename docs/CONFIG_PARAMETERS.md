@@ -34,7 +34,7 @@ These can be tuned directly in `Battlefield.tsx` if the world size is changed.
 
 ## Ship stats/scales
 
-`SHIP_STATS` is defined in `src/data/shipStats.ts` and re-exported from `src/game/ships.ts`. Ships use per-hull `stats.scale`, and colliders are currently created as a capsule (`halfHeight: 0.8`, `radius: 0.6`) in `spawnShip`.
+`SHIP_STATS` is defined in `src/data/shipStats.ts` and re-exported from `src/game/ships.ts`. Each hull file in `src/data/ships/` sets its own `stats.scale` (fighter is smallest, carrier largest), which drives rendering, muzzle/turret offsets, and the gameplay hit radius (`scale * 0.9 + projectile radius`). `spawnShip` creates a hull-proportional capsule collider: `halfHeight = 0.8 * scale`, `radius = 0.6 * scale`. Projectile impacts use swept segment-sphere tests between the previous and current projectile positions, so fast projectiles cannot tunnel through a hull between ticks.
 
 ---
 

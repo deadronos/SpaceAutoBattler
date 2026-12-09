@@ -9,6 +9,10 @@ import { createKinematicBodyWithCollider, registerColliderHandle } from './utils
 import { applyRangeVariance } from './utils/rangePolicy.js';
 import { createTurretEntities } from './turretFactory.js';
 
+/** Capsule dimensions at hull scale 1; each hull scales these with `stats.scale`. */
+const BASE_COLLIDER_HALF_HEIGHT = 0.8;
+const BASE_COLLIDER_RADIUS = 0.6;
+
 export function spawnShip(state: GameState, blueprint: ShipBlueprint): ShipEntity {
   const stats = SHIP_STATS[blueprint.hull];
   const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), blueprint.heading);
@@ -17,7 +21,11 @@ export function spawnShip(state: GameState, blueprint: ShipBlueprint): ShipEntit
   const { body, collider } = createKinematicBodyWithCollider(state, {
     position,
     rotation,
-    collider: { type: 'capsule', halfHeight: 0.8, radius: 0.6 },
+    collider: {
+      type: 'capsule',
+      halfHeight: BASE_COLLIDER_HALF_HEIGHT * stats.scale,
+      radius: BASE_COLLIDER_RADIUS * stats.scale,
+    },
     ccd: stats.motion.visual?.enableCcd ?? false,
   });
 

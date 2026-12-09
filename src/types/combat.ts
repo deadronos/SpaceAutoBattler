@@ -92,6 +92,11 @@ export interface ProjectileComponent {
   beam?: ProjectileBeamRuntime;
   /** Proximity fuse configuration. */
   proximityFuse?: ProjectileProximityFuseConfig;
+  /**
+   * Position at the start of the current tick's movement, used for swept
+   * collision checks. Updated by `advanceProjectiles` before it integrates.
+   */
+  previousPosition?: Vector3;
 }
 
 /** Static configuration for a turret mounted on a ship. All values are in ship-local space. */

@@ -13,7 +13,7 @@ export const FIGHTER_STATS: ShipStats = {
   projectileSpeed: 107,
   range: 240,
   speed: 90,
-  scale: 1,
+  scale: 0.8,
   bulletType: 'bullet:laser',
   damageType: HULL_DAMAGE_TYPES.fighter ?? 'kinetic',
   armor: HULL_ARMOR_VALUES.fighter ?? 10,

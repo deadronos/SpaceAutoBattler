@@ -36,6 +36,7 @@
 - The HUD health collector projects ships and publishes DOM overlay snapshots at up to 30 Hz while enabled. Individual overlays skip React renders when their displayed inputs match.
 - Ship and turret kinematic transforms are snapshotted into a per-state numeric batch and applied in enqueue order before Rapier steps. Collision queries reuse per-state buffers while preserving cell traversal order.
 - The sensor broadphase repopulates the same grid instance each tick and updates its adaptive cell size in place when it changes by more than 0.001 units. Turret targeting indexes ships and interceptable projectiles, and resolves ties in ECS query order. Projectile damage builds the reverse AI target index at the first kill in each collision pass.
+- Projectile collision resolution sweeps the segment from each projectile's previous position (recorded by `advanceProjectiles`) to its current position against hull spheres. The ship broadphase query is expanded by the segment length plus the largest hull impact radius, preserving the stable cell-traversal order while preventing fast projectiles from tunneling between ticks.
 
 ## Assets, Decoders & Rendering Subsystems
 

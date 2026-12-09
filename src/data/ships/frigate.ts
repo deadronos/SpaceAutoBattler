@@ -19,7 +19,7 @@ export const FRIGATE_STATS: ShipStats = {
   projectileSpeed: 107,
   range: 260,
   speed: 12,
-  scale: 1,
+  scale: 1.15,
   bulletType: 'bullet:plasma',
   damageType: HULL_DAMAGE_TYPES.frigate ?? 'kinetic',
   armor: HULL_ARMOR_VALUES.frigate ?? 10,
