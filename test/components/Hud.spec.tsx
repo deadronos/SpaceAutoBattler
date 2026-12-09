@@ -139,6 +139,20 @@ describe('Hud', () => {
     expect(screen.getByText('0 ships · Standby')).toBeTruthy();
   });
 
+  it('renders the match result once the match has ended', () => {
+    (GameContext.useOptionalGameState as any).mockReturnValue({
+      queries: {
+        ships: {},
+      },
+      match: { phase: 'ended', winner: 'draw', endedAtTick: 12, hasCombatants: true },
+    });
+    (ArchetypeHooks.useArchetypeEntities as any).mockReturnValue([]);
+
+    render(<Hud />);
+
+    expect(screen.getByText('0 ships · Draw')).toBeTruthy();
+  });
+
   it('renders inline Follow/Unfollow and Clear actions for the selected ship', () => {
     (GameContext.useOptionalGameState as any).mockReturnValue({
       queries: {

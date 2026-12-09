@@ -33,6 +33,7 @@ function createState(): GameState {
       visibleEnemies: { blue: new Map(), red: new Map() },
       teamCounts: { blue: 0, red: 0 },
     },
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
     sensors: {
       lastUpdateTick: -1,
       visibilityByTeam: { blue: new Map(), red: new Map() },

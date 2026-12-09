@@ -41,6 +41,8 @@ export interface CarrierLaunchConfig {
   cooldownSeconds: number;
   /** Number of fighters released per launch cycle (respecting the active cap). */
   batchSize: number;
+  /** Total fighters this carrier may launch over its lifetime (hangar reserve). */
+  reserve: number;
   /** Launch pattern offsets relative to the carrier. */
   formation: readonly CarrierLaunchSlot[];
   /** Optional lateral jitter radius applied when spawning fighters. */
@@ -57,6 +59,8 @@ export interface CarrierComponent {
   activeFighterIds: number[];
   /** Cursor used to rotate through launch formation slots deterministically. */
   launchIndex: number;
+  /** Fighters left in the hangar reserve; launches stop when this reaches zero. */
+  remainingReserve: number;
   /** Launch behaviour configuration, usually sourced from CARRIER_LAUNCH_CONFIG. */
   config: CarrierLaunchConfig;
 }

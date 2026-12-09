@@ -109,6 +109,10 @@ export type {
   RapierDiagnostics,
   SubsystemTimings,
   SimulationClock,
+  MatchPhase,
+  MatchWinner,
+  MatchState,
+  MatchConfig,
   HudUiFlags,
   GameState,
 } from './simulation.js';

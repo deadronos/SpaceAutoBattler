@@ -8,6 +8,7 @@ import { AI_CONFIG } from './config.js';
 import { createDefaultDoctrineState } from './aiDoctrine.js';
 import { createRenderOnlyPhysics } from './physics/index.js';
 import { ensureRapierInitialized } from './physics/rapierInit.js';
+import { createDefaultMatchState } from './matchState.js';
 
 interface CreateGameStateOptions {
   renderOnly?: boolean;
@@ -178,6 +179,7 @@ export async function createGameState(options: CreateGameStateOptions = {}): Pro
         lastUpdateTick: -1,
       },
     },
+    match: createDefaultMatchState(),
   };
 
   return state;

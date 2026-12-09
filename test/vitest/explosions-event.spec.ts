@@ -28,6 +28,7 @@ function makeState(rngValue = 0.42): GameState {
     nextEntityId: 1,
     nextExplosionId: 1,
     time: 5,
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
     queries: {
       ships: { entities: [] },
       projectiles: { entities: [] },

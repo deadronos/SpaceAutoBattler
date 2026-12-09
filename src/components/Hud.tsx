@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ShipEntity } from '../types/index.js';
+import type { MatchState, ShipEntity } from '../types/index.js';
 import { useOptionalGameState } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
@@ -53,6 +53,7 @@ export function Hud(): React.ReactElement {
     red.ships,
     paused,
     timeScale,
+    state?.match,
   );
 
   return (
@@ -179,10 +180,16 @@ function formatBattleSubtitle(
   redShips: number,
   paused: boolean,
   timeScale: number,
+  match?: MatchState,
 ): string {
   if (!hasState) return 'Preparing battle';
   const totalShips = blueShips + redShips;
   const shipLabel = `${totalShips} ${totalShips === 1 ? 'ship' : 'ships'}`;
+  if (match?.phase === 'ended') {
+    if (match.winner === 'draw') return `${shipLabel} · Draw`;
+    if (match.winner === 'blue') return `${shipLabel} · Alliance victory`;
+    if (match.winner === 'red') return `${shipLabel} · Reavers victory`;
+  }
   if (totalShips === 0) return `${shipLabel} · Standby`;
   if (blueShips > 0 && redShips === 0) return `${shipLabel} · Alliance victory`;
   if (redShips > 0 && blueShips === 0) return `${shipLabel} · Reavers victory`;

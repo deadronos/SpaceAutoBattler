@@ -31,6 +31,7 @@ The heart of the game engine. Contains game state management, AI systems, physic
 | **safeSnapshot.ts**    | Utilities for safely serializing game state       |
 | **validation.ts**      | Game state validation and integrity checks        |
 | **simulationQueue.ts** | Queues and schedules AI simulation work           |
+| **matchState.ts**      | Default match lifecycle state factory             |
 
 ## Subdirectories
 
@@ -63,6 +64,7 @@ GameState
   ├─ Ships (entities)
   ├─ Projectiles (entities)
   ├─ Combat events
+  ├─ Match lifecycle (phase / winner / rematch timing)
   └─ Simulation queue
 
 Each frame:
@@ -72,6 +74,7 @@ Each frame:
   ├─ systems/projectiles.ts → updates projectiles
   ├─ systems/motion.ts → applies movement
   ├─ systems/turrets.ts → fires weapons
+  ├─ systems/match.ts → detects match end / optional rematch
   └─ [other systems]
 ```
 

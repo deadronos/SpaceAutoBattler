@@ -137,6 +137,7 @@ function makeStateStub(): GameState {
     explosionPool: [],
     progressionEvents: new Map(),
     uiFlags: { hudHealthBars: false },
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
     ai: undefined as any,
     blackboard: {
       tickIndex: 0,

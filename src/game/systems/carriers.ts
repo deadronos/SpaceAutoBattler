@@ -30,6 +30,10 @@ const FALLBACK_SLOT: CarrierLaunchSlot = { forward: 14, lateral: 0, vertical: 0 
  * @param {number} dt - The time step.
  */
 export function updateCarrierLaunchSystem(state: GameState, dt: number): void {
+  // Once the match is over, do not enqueue more fighters: a pending rematch reset
+  // may flush after them and they would leak into the fresh match.
+  if (state.match?.phase === 'ended') return;
+
   const ships = state.queries.ships.entities as ShipEntity[] | undefined;
   if (!ships || ships.length === 0) return;
 
@@ -49,9 +53,10 @@ export function updateCarrierLaunchSystem(state: GameState, dt: number): void {
 
     const availableSlots = carrier.config.maxActive - carrier.activeFighterIds.length;
     if (availableSlots <= 0) continue;
+    if (carrier.remainingReserve <= 0) continue;
     if (carrier.launchCooldownRemaining > 0) continue;
 
-    const launches = Math.min(carrier.config.batchSize, availableSlots);
+    const launches = Math.min(carrier.config.batchSize, availableSlots, carrier.remainingReserve);
     if (launches <= 0) continue;
 
     let spawned = 0;
@@ -77,6 +82,7 @@ export function updateCarrierLaunchSystem(state: GameState, dt: number): void {
     }
 
     carrier.launchIndex += spawned;
+    carrier.remainingReserve -= spawned;
     carrier.launchCooldownRemaining = carrier.config.cooldownSeconds;
   }
 }
