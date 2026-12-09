@@ -123,7 +123,6 @@ export const refreshBlackboard = (
     if (!ship) continue;
     const visibleMap = visibleEnemies[ship.ship.team];
     if (!visibleMap) continue;
-    const requireVisibility = visibleMap.size > 0;
     let bestId: number | undefined;
     if (sensorGrid) {
       // Reuse the sensor broad-phase grid instead of scanning every ship pair.
@@ -133,10 +132,7 @@ export const refreshBlackboard = (
       const team = ship.ship.team;
       const nearest = sensorGrid.queryNearest(
         ship.transform.position,
-        (other) =>
-          other !== ship &&
-          other.ship.team !== team &&
-          (!requireVisibility || visibleMap.has(other.id)),
+        (other) => other !== ship && other.ship.team !== team && visibleMap.has(other.id),
         (other) => idToIndex.get(other.id) ?? Number.POSITIVE_INFINITY,
       );
       bestId = nearest?.id;
@@ -146,7 +142,7 @@ export const refreshBlackboard = (
         if (i === j) continue;
         const other = ships[j];
         if (!other || other.ship.team === ship.ship.team) continue;
-        if (requireVisibility && !visibleMap.has(other.id)) continue;
+        if (!visibleMap.has(other.id)) continue;
         const distSq = ship.transform.position.distanceToSquared(other.transform.position);
         if (distSq < bestDist) {
           bestDist = distSq;
@@ -209,7 +205,6 @@ export const refreshBlackboard = (
     const centroidVec = blackboard.allyCentroid[team]!;
     const mods = threatModifiers[team];
     const visibilityMap = visibleEnemies[team]!;
-    const requireVisibility = visibilityMap.size > 0;
     const distanceScale = Math.max(1, baseDistanceScale * (mods?.distanceScaleMultiplier ?? 1));
     const focusPenaltyScalar = weights.focusPenalty * (mods?.focusPenaltyMultiplier ?? 1);
     const vipBonusValue = weights.vipBonus * (mods?.vipBonusMultiplier ?? 1);
@@ -226,8 +221,8 @@ export const refreshBlackboard = (
     for (let i = 0; i < shipsLength; i += 1) {
       const enemy = ships[i];
       if (!enemy || enemy.ship.team !== enemyTeam) continue;
-      if (requireVisibility && !visibilityMap.has(enemy.id)) continue;
       const visibility = visibilityMap.get(enemy.id);
+      if (!visibility) continue;
       const distanceSq = enemy.transform.position.distanceToSquared(centroidVec);
       const distance = Math.sqrt(distanceSq);
       const distanceWeight = 1 / (1 + distance / distanceScale);
@@ -240,12 +235,8 @@ export const refreshBlackboard = (
       const focusPenalty = focusLoad > 0 ? focusLoad * focusPenaltyScalar : 0;
       const baseThreat = hullWeight + hpWeight + vipThreat;
       const adjustedThreat = Math.max(0.1, baseThreat - focusPenalty);
-      const detectionWeight = visibility
-        ? Math.max(0.35, 0.6 + visibility.strength * 0.6) * (visibility.occluded ? 0.85 : 1)
-        : requireVisibility
-          ? 0
-          : 1;
-      if (detectionWeight <= 0) continue;
+      const detectionWeight =
+        Math.max(0.35, 0.6 + visibility.strength * 0.6) * (visibility.occluded ? 0.85 : 1);
       const threat = adjustedThreat * distanceWeight * detectionWeight;
       list.push({ id: enemy.id, threat, distanceSq, focusLoad });
     }

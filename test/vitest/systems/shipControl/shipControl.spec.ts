@@ -89,6 +89,46 @@ describe('shipControl module refactor', () => {
     expect(result.preferredTarget).toBeNull();
   });
 
+  it('does not mutate the stored command heading when the turn-rate clamp applies', () => {
+    const { ship, state } = setupShip();
+    const intended = new Vector3(0, 0, -1);
+    ship.ai!.command.heading.copy(intended);
+    ship.ai!.command.ttl = 0.5;
+    const forward = new Vector3(0, 0, 1);
+    const maxAngle = (Math.PI / 2) * 0.1;
+
+    const result = executeShipAi(state, ship, 0.1);
+
+    expect(ship.ai!.command.heading.toArray()).toEqual(intended.toArray());
+    expect(ship.ai!.command.ttl).toBeCloseTo(0.4, 6);
+    expect(result.decision!.heading.angleTo(forward)).toBeCloseTo(maxAngle, 5);
+    expect(result.decision!.heading.length()).toBeCloseTo(1, 6);
+  });
+
+  it('keeps a zero command heading untouched while returning a forward fallback', () => {
+    const { ship, state } = setupShip();
+    ship.ai!.command.heading.set(0, 0, 0);
+
+    const result = executeShipAi(state, ship, 0.1);
+
+    expect(ship.ai!.command.heading.toArray()).toEqual([0, 0, 0]);
+    expect(result.decision!.heading.x).toBeCloseTo(0, 6);
+    expect(result.decision!.heading.y).toBeCloseTo(0, 6);
+    expect(result.decision!.heading.z).toBeCloseTo(1, 6);
+  });
+
+  it('normalizes the decision heading without rewriting the stored command', () => {
+    const { ship, state } = setupShip();
+    ship.ai!.command.heading.set(0, 0, 2);
+
+    const result = executeShipAi(state, ship, 0.1);
+
+    expect(ship.ai!.command.heading.toArray()).toEqual([0, 0, 2]);
+    expect(result.decision!.heading.x).toBeCloseTo(0, 6);
+    expect(result.decision!.heading.y).toBeCloseTo(0, 6);
+    expect(result.decision!.heading.z).toBeCloseTo(1, 6);
+  });
+
   it('keeps ships stationary when movement thrust is zero', () => {
     const { ship, state } = setupShip();
     const decision: ShipDecision = {

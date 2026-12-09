@@ -82,6 +82,7 @@ export const TEMP_MOTION_NEXT_POS = new Vector3();
 export const TEMP_SHIPCONTROL_DIR = new Vector3();
 export const TEMP_SHIPCONTROL_POS = new Vector3();
 export const TEMP_SHIPCONTROL_REL_POS = new Vector3();
+export const TEMP_SHIPCONTROL_HEADING = new Vector3();
 export const TEMP_SHIPCONTROL_QUAT = new Quaternion();
 
 // projectiles/sharedTemps.ts

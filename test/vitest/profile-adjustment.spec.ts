@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vite-plus/test';
 import { getEffectiveProfile } from '../../src/game/systems/decision/profile-adjustment.js';
-import { AI_CONFIG } from '../../src/game/config.js';
+import { AI_CONFIG, setAiOverrideProvider } from '../../src/game/config.js';
 import type { GameState, ShipEntity, BehaviorProfile } from '../../src/types/index.js';
 
 describe('Profile Adjustment', () => {
@@ -210,6 +210,28 @@ describe('Profile Adjustment', () => {
       expect(result.desiredRange).toEqual([150, 290]);
 
       AI_CONFIG.rangePolicy = originalPolicy;
+    });
+
+    it('honours the runtime rangePolicy override', () => {
+      const originalPolicy = AI_CONFIG.rangePolicy;
+      AI_CONFIG.rangePolicy = 'v0.1.1-exp';
+
+      try {
+        const legacy = getEffectiveProfile(mockState, mockShip, baseProfile);
+        expect(legacy.desiredRange).toEqual([90, 200]);
+
+        setAiOverrideProvider(() => ({
+          aiRangePolicy: 'default',
+          aiVerticalEnabled: null,
+          aiEngagementBoostEnabled: null,
+          aiTickRateExperimentEnabled: null,
+        }));
+        const modern = getEffectiveProfile(mockState, mockShip, baseProfile);
+        expect(modern.desiredRange).toEqual([110, 210]);
+      } finally {
+        setAiOverrideProvider(null);
+        AI_CONFIG.rangePolicy = originalPolicy;
+      }
     });
   });
 });

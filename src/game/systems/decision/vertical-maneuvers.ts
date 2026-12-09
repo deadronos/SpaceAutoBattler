@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { AIState, BehaviorProfile, GameState, ShipEntity } from '../../../types/index.js';
-import { AI_CONFIG, getEffectiveAIConfig } from '../../config.js';
+import { getEffectiveAIConfig } from '../../config.js';
 import { computeVerticalClamp } from '../../utils/ai-vertical.js';
 import { hashToInt } from './utils.js';
 import { dampVerticalAmplitude } from './hysteresis.js';
@@ -25,7 +25,7 @@ export function applyVerticalPerturbation(
   heading: Vector3,
   target: ShipEntity | null,
 ): void {
-  if (!AI_CONFIG.verticalEnabled) return;
+  if (!getEffectiveAIConfig().verticalEnabled) return;
   let amplitude = profile.verticalManeuver;
   if (amplitude <= 0) return;
   // Optionally apply damping based on recent vertical amplitude history to

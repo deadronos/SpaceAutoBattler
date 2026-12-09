@@ -2,9 +2,43 @@ import { Quaternion, Vector3 } from 'three';
 import type { SeededRng } from '../../../src/utils/rng.js';
 import { createDefaultMotionStats, SHIP_STATS } from '../../../src/game/ships.js';
 import { createProgressionDefaults, createSubsystems } from '../../../src/game/progression.js';
+import type { Team } from '../../../src/types/index.js';
 import type { AIScenarioShipConfig, HarnessShip } from './types.js';
 import { createHarnessAIState } from './aiDefaults.js';
 import { createRigidBodyShim } from './rapierShim.js';
+
+const FORWARD = new Vector3(0, 0, 1);
+
+/**
+ * Points every ship at the opposing team's centroid.
+ *
+ * Scenario configs place the teams on opposite sides of the map, but ships are
+ * built with an identity rotation (+Z forward). Sensors are cone-limited, so
+ * without this initial facing a ship would never acquire a contact and the AI
+ * would never engage. Rotating at setup keeps the scenarios exercising combat
+ * decisions while leaving sensor visibility itself fully simulated.
+ */
+export function orientShipsTowardEnemies(ships: HarnessShip[]): void {
+  const centroids: Record<Team, Vector3> = { blue: new Vector3(), red: new Vector3() };
+  const counts: Record<Team, number> = { blue: 0, red: 0 };
+  for (const ship of ships) {
+    const team = ship.ship.team;
+    centroids[team].add(ship.transform.position);
+    counts[team] += 1;
+  }
+  for (const team of ['blue', 'red'] as const) {
+    if (counts[team] > 0) centroids[team].multiplyScalar(1 / counts[team]);
+  }
+
+  for (const ship of ships) {
+    const enemyTeam: Team = ship.ship.team === 'blue' ? 'red' : 'blue';
+    if (counts[enemyTeam] === 0) continue;
+    const direction = centroids[enemyTeam].clone().sub(ship.transform.position);
+    if (direction.lengthSq() < 1e-6) continue;
+    direction.normalize();
+    ship.transform.rotation.setFromUnitVectors(FORWARD, direction);
+  }
+}
 
 /**
  * Creates a lightweight ship entity for AI scenario harness.

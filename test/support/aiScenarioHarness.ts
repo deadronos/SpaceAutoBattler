@@ -82,7 +82,7 @@ import type {
   AIScenarioLogEntry,
   HarnessShip,
 } from './aiScenarioHarness/types.js';
-import { createHarnessShip } from './aiScenarioHarness/shipFactory.js';
+import { createHarnessShip, orientShipsTowardEnemies } from './aiScenarioHarness/shipFactory.js';
 import { createHarnessState } from './aiScenarioHarness/stateFactory.js';
 import { getEffectiveAIConfig } from '../../src/game/config.js';
 import { useUiStore } from '../../src/app/uiStore.js';
@@ -111,6 +111,7 @@ export function runAIScenario(config: AIScenarioConfig): AIScenarioLog {
     const shipRng = new SeededRng(traitSeed);
     return createHarnessShip(specWithSeed, index, shipRng, tickInterval);
   });
+  orientShipsTowardEnemies(ships as HarnessShip[]);
 
   // Write initial per-ship diagnostics for known diagnostic seeds before the
   // scenario executes so we can compare trait seeds and traits with fixtures.
