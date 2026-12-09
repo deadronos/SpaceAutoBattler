@@ -171,6 +171,7 @@ function createTurretEntity(
   state: GameState,
   parent: ShipEntity,
   priority: 'antiFighter' | 'antiCapital',
+  overrides: Partial<TurretEntity['turret']> = {},
 ): TurretEntity {
   const rb = makeRigidBodyStub({
     pos: {
@@ -205,6 +206,7 @@ function createTurretEntity(
       minPitch: -Math.PI,
       maxPitch: Math.PI,
       priority,
+      ...overrides,
     },
   } as unknown as TurretEntity;
 
@@ -277,5 +279,50 @@ describe('Turret Prioritization Bug', () => {
     const projectile = projectiles[0];
 
     expect(projectile.projectile.targetId).toBe(redFighter.id);
+  });
+
+  it('falls back to an in-range target when the priority target is out of range', () => {
+    const state = makeStateStub();
+
+    const blueShip = createShip(state, 1, 'blue', 'frigate', new Vector3(0, 0, 0));
+    createTurretEntity(state, blueShip, 'antiFighter', { range: 150 });
+
+    // Preferred hull is out of range and must not block the usable target.
+    createShip(state, 2, 'red', 'fighter', new Vector3(200, 0, 0));
+    const redFrigate = createShip(state, 3, 'red', 'frigate', new Vector3(100, 0, 0));
+
+    updateTurrets(state, 0.016);
+    for (const mutation of state.simulation.postStepMutations) {
+      mutation();
+    }
+
+    const projectiles = (state.queries.projectiles as any).entities;
+    expect(projectiles.length).toBe(1);
+    expect(projectiles[0].projectile.targetId).toBe(redFrigate.id);
+  });
+
+  it('falls back to an in-arc target when the priority target is outside the turret arc', () => {
+    const state = makeStateStub();
+
+    const blueShip = createShip(state, 1, 'blue', 'frigate', new Vector3(0, 0, 0));
+    createTurretEntity(state, blueShip, 'antiFighter', {
+      minYaw: -0.3,
+      maxYaw: 0.3,
+      minPitch: -0.3,
+      maxPitch: 0.3,
+    });
+
+    // Preferred hull sits at 90 degrees yaw, outside the narrow forward arc.
+    createShip(state, 2, 'red', 'fighter', new Vector3(200, 0, 0));
+    const redFrigate = createShip(state, 3, 'red', 'frigate', new Vector3(0, 0, 100));
+
+    updateTurrets(state, 0.016);
+    for (const mutation of state.simulation.postStepMutations) {
+      mutation();
+    }
+
+    const projectiles = (state.queries.projectiles as any).entities;
+    expect(projectiles.length).toBe(1);
+    expect(projectiles[0].projectile.targetId).toBe(redFrigate.id);
   });
 });

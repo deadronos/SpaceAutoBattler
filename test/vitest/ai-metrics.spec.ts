@@ -120,7 +120,9 @@ describe('AI metrics aggregation', () => {
   it('records shot telemetry via executeAICommand', () => {
     const state = createStubState();
     const shooter = createStubShip(1, 'blue', new Vector3(0, 0, 0));
-    const target = createStubShip(2, 'red', new Vector3(200, 50, 0));
+    // Keep the target inside the primary weapon's forward arc (the ship starts
+    // facing +Z) while preserving a vertical offset for delta-Y telemetry.
+    const target = createStubShip(2, 'red', new Vector3(0, 50, 200));
     shooter.ai!.command.firePrimary = true;
     shooter.ai!.command.heading.set(0, 0, 1);
     shooter.ai!.command.targetId = target.id;

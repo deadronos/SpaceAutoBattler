@@ -279,6 +279,23 @@ describe('point defense turret targeting', () => {
     expect(projectiles).not.toContain(projectile);
   });
 
+  it('intercepts the threat without spawning a dummy projectile', () => {
+    const state = makeStateStub();
+    const blueShip = createShip(state, 1, 'blue', 'frigate', new Vector3(0, 0, 0));
+    createTurretEntity(state, blueShip, 'antiProjectile');
+    const threat = createProjectile(state, 999, 'red', new Vector3(30, 0, 0), blueShip.id);
+
+    updateTurrets(state, 0.016);
+    for (const mutation of state.simulation.postStepMutations) {
+      mutation();
+    }
+
+    const projectiles = state.queries.projectiles.entities as ProjectileEntity[];
+    expect(projectiles).not.toContain(threat);
+    // The intercepted threat is consumed directly; no projectile is fired at it.
+    expect(projectiles.length).toBe(0);
+  });
+
   it('uses query order for equidistant threats and skips previously intercepted shots', () => {
     const state = makeStateStub();
     const ship = createShip(state, 1, 'blue', 'frigate', new Vector3());

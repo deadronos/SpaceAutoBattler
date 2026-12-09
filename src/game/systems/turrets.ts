@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { Quaternion } from 'three';
 import type {
   GameState,
   ProjectileEntity,
@@ -16,7 +17,10 @@ import {
   TEMP_TURRET_DIR,
   TEMP_QUAT as TURRET_TEMP_QUAT,
   TEMP_LOCAL_DIR,
+  TEMP_TARGET_VEL,
 } from '../../utils/tempVectors.js';
+import { computeInterceptDirection } from '../../utils/steering.js';
+import { getShipVelocity } from '../combat/aiming.js';
 
 import { SpatialGrid } from '../../utils/spatialGrid.js';
 
@@ -67,13 +71,17 @@ function findPriorityTarget(
   ship: ShipEntity,
   origin: Vector3,
   preferSmall: boolean,
+  isEngageable: (candidate: ShipEntity) => boolean,
 ): ShipEntity | null {
-  const enemy = (candidate: ShipEntity) => candidate.ship.team !== ship.ship.team;
+  const isCandidate = (candidate: ShipEntity) =>
+    candidate.ship.team !== ship.ship.team && isEngageable(candidate);
   let best: ShipEntity | null = null;
   let bestScore = Infinity;
   const preferredHull = preferSmall ? 0 : 1;
   for (let hull = 0; hull < index.shipsByHull.length; hull++) {
-    const candidate = index.shipsByHull[hull]!.queryNearest(origin, enemy, index.rank);
+    // Filtering inside the query keeps an unusable preferred hull from
+    // shadowing a valid target in another hull grid.
+    const candidate = index.shipsByHull[hull]!.queryNearest(origin, isCandidate, index.rank);
     if (!candidate) continue;
     const bonus = hull === preferredHull ? -1000000 : hull === 2 ? 0 : 500000;
     const score = candidate.transform.position.distanceToSquared(origin) + bonus;
@@ -86,6 +94,34 @@ function findPriorityTarget(
     }
   }
   return best;
+}
+
+/** Checks a ship-local aim direction against the turret's yaw/pitch limits. */
+function isDirectionWithinTurretArc(turret: TurretSpec, localDir: Vector3): boolean {
+  const yaw = Math.atan2(localDir.x, localDir.z);
+  const pitch = Math.asin(Math.max(-1, Math.min(1, localDir.y)));
+  const minYaw = turret.minYaw ?? -Math.PI;
+  const maxYaw = turret.maxYaw ?? Math.PI;
+  const minPitch = turret.minPitch ?? -Math.PI / 2;
+  const maxPitch = turret.maxPitch ?? Math.PI / 2;
+  return yaw >= minYaw && yaw <= maxYaw && pitch >= minPitch && pitch <= maxPitch;
+}
+
+/** Checks whether a world position is in range and inside the turret arc. */
+function isWithinTurretLimits(
+  turret: TurretSpec,
+  invRotation: Quaternion,
+  origin: Vector3,
+  targetPosition: Vector3,
+): boolean {
+  const toTarget = TEMP_TURRET_DIR.copy(targetPosition).sub(origin);
+  const distanceSq = toTarget.lengthSq();
+  const range = Math.max(0, turret.range);
+  if (distanceSq > range * range) return false;
+  if (distanceSq <= 1e-10) return true;
+  toTarget.divideScalar(Math.sqrt(distanceSq));
+  const localDir = TEMP_LOCAL_DIR.copy(toTarget).applyQuaternion(invRotation);
+  return isDirectionWithinTurretArc(turret, localDir);
 }
 
 function getTurretWorldPosition(ship: ShipEntity, turret: TurretSpec): Vector3 {
@@ -121,6 +157,10 @@ export function updateTurrets(state: GameState, delta: number): void {
       for (let i = 0; i < ships.length; i++) index.shipRank.set(ships[i]!, i);
     }
 
+    const invRotation = TURRET_TEMP_QUAT.copy(ship.transform.rotation).invert();
+    const canEngage = (candidate: ShipEntity) =>
+      isWithinTurretLimits(t.turret, invRotation, origin, candidate.transform.position);
+
     let target: ShipEntity | null = null;
     let projectileTarget: ProjectileEntity | null = null;
     if (t.turret.priority === 'antiProjectile') {
@@ -142,6 +182,16 @@ export function updateTurrets(state: GameState, delta: number): void {
         Math.max(0, t.turret.range),
         index.threatCandidates,
       );
+      // Drop threats outside the turret arc so an unreachable threat cannot
+      // shadow another interceptable one (or a ship fallback).
+      let kept = 0;
+      for (let i = 0; i < threats.length; i++) {
+        const threat = threats[i]!;
+        if (isWithinTurretLimits(t.turret, invRotation, origin, threat.transform.position)) {
+          threats[kept++] = threat;
+        }
+      }
+      threats.length = kept;
       projectileTarget = findPointDefenseTarget(
         state,
         {
@@ -163,13 +213,19 @@ export function updateTurrets(state: GameState, delta: number): void {
         }
         hullsBuilt = true;
       }
-      target = findPriorityTarget(index, ship, origin, t.turret.priority === 'antiFighter');
+      target = findPriorityTarget(
+        index,
+        ship,
+        origin,
+        t.turret.priority === 'antiFighter',
+        canEngage,
+      );
     }
 
     if (!projectileTarget && !target) {
       target = index.ships.queryNearest(
-        ship.transform.position,
-        (candidate) => candidate.ship.team !== ship.ship.team,
+        origin,
+        (candidate) => candidate.ship.team !== ship.ship.team && canEngage(candidate),
         index.rank,
       );
     }
@@ -182,29 +238,28 @@ export function updateTurrets(state: GameState, delta: number): void {
     if (dist > t.turret.range) continue;
     if (dist > 1e-5) toTarget.divideScalar(dist);
     else toTarget.set(0, 0, 1);
-    const invRot = TURRET_TEMP_QUAT.copy(ship.transform.rotation).invert();
-    const localDir = TEMP_LOCAL_DIR.copy(toTarget).applyQuaternion(invRot);
-    const yaw = Math.atan2(localDir.x, localDir.z);
-    const pitch = Math.asin(Math.max(-1, Math.min(1, localDir.y)));
-    const minYaw = t.turret.minYaw ?? -Math.PI;
-    const maxYaw = t.turret.maxYaw ?? Math.PI;
-    const minPitch = t.turret.minPitch ?? -Math.PI / 2;
-    const maxPitch = t.turret.maxPitch ?? Math.PI / 2;
-    if (yaw < minYaw || yaw > maxYaw || pitch < minPitch || pitch > maxPitch) continue;
+
+    // Lead moving ship targets; beams are hitscan and PD shots are resolved
+    // directly against the projectile.
+    if (target && !projectileTarget && t.turret.projectileCategory !== 'beam') {
+      const targetVelocity = getShipVelocity(target, TEMP_TARGET_VEL);
+      computeInterceptDirection(
+        target.transform.position,
+        origin,
+        targetVelocity,
+        t.turret.projectileSpeed,
+        toTarget,
+      );
+    }
+
+    const localAim = TEMP_LOCAL_DIR.copy(toTarget).applyQuaternion(invRotation);
+    if (!isDirectionWithinTurretArc(t.turret, localAim)) continue;
     recordShotHelper(state, ship, projectileTarget ? null : target, dist);
-    fireProjectile(state, ship, toTarget, {
-      originPosition: origin,
-      override: {
-        damage: t.turret.damage,
-        projectileSpeed: t.turret.projectileSpeed,
-        range: t.turret.range,
-        bulletType: t.turret.bulletType,
-        targetId: projectileTarget ? undefined : target!.id,
-        projectileCategory: t.turret.projectileCategory,
-      },
-      targetId: projectileTarget ? undefined : target!.id,
-    });
+
     if (projectileTarget) {
+      // Point defense resolves the interception directly: spawning a
+      // projectile and destroying its target in the same tick would only
+      // create a dummy shot.
       const projectiles = state.queries.projectiles.entities;
       const last = projectiles[projectiles.length - 1];
       const removedRank = index.threatRank.get(projectileTarget)!;
@@ -220,6 +275,19 @@ export function updateTurrets(state: GameState, delta: number): void {
       ) {
         index.threatRank.set(last, removedRank);
       }
+    } else {
+      fireProjectile(state, ship, toTarget, {
+        originPosition: origin,
+        override: {
+          damage: t.turret.damage,
+          projectileSpeed: t.turret.projectileSpeed,
+          range: t.turret.range,
+          bulletType: t.turret.bulletType,
+          targetId: target!.id,
+          projectileCategory: t.turret.projectileCategory,
+        },
+        targetId: target!.id,
+      });
     }
     t.turret.cooldown = t.turret.fireRate;
   }
