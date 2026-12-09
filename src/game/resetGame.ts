@@ -43,6 +43,12 @@ export function resetGame(state: GameState): void {
   state.blackboard.focusFire.red.clear();
   state.blackboard.visibleEnemies?.blue.clear();
   state.blackboard.visibleEnemies?.red.clear();
+  if (state.match) {
+    state.match.phase = 'active';
+    state.match.winner = null;
+    state.match.endedAtTick = null;
+    state.match.hasCombatants = false;
+  }
   state.simulation.postStepMutations.length = 0;
 
   state.nextEntityId = 1;

@@ -7,6 +7,7 @@ import {
   spawnInitialFleets,
 } from '../../src/game/state.js';
 import { updateGame } from '../../src/game/systems.js';
+import { CARRIER_LAUNCH_CONFIG } from '../../src/config/carriers.js';
 import type { GameEntity, GameState } from '../../src/types/index.js';
 
 describe('Rapier Reset Stability', () => {
@@ -135,6 +136,30 @@ describe('Rapier Reset Stability', () => {
     expect(state.ai.interruptState?.vipThreatAssignments.size).toBe(0);
     const resetSpawn = toSpawnSnapshot();
     expect(resetSpawn).toEqual(initialSpawn);
+  });
+
+  it('resetGame restores match state and carrier hangar reserves', () => {
+    spawnInitialFleets(state);
+
+    const carrier = state.queries.ships.entities.find((entity: GameEntity) => entity.carrier);
+    expect(carrier?.carrier?.remainingReserve).toBe(CARRIER_LAUNCH_CONFIG.reserve);
+    if (carrier?.carrier) carrier.carrier.remainingReserve = 0;
+
+    state.match.phase = 'ended';
+    state.match.winner = 'blue';
+    state.match.endedAtTick = 42;
+    state.match.hasCombatants = true;
+
+    resetGame(state);
+
+    expect(state.match).toEqual({
+      phase: 'active',
+      winner: null,
+      endedAtTick: null,
+      hasCombatants: false,
+    });
+    const resetCarrier = state.queries.ships.entities.find((entity: GameEntity) => entity.carrier);
+    expect(resetCarrier?.carrier?.remainingReserve).toBe(CARRIER_LAUNCH_CONFIG.reserve);
   });
 
   it('resetGame resets entity counters and clears tracking/registry maps', () => {

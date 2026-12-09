@@ -125,6 +125,9 @@ interface GameState {
   blackboard: AIBlackboard;
   sensors: SensorState;
 
+  // Match Lifecycle
+  match: MatchState; // phase, winner, endedAtTick, hasCombatants
+
   // Determinism
   rng: SeededRng;
 

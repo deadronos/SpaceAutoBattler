@@ -8,6 +8,7 @@ import { fireProjectile, advanceProjectiles } from './systems/projectiles.js';
 import { updateTurrets } from './systems/turrets.js';
 import { findNearestEnemy } from './utils/targetSelection.js';
 import { resolveProjectiles } from './systems/damage.js';
+import { updateMatchStateSystem } from './systems/match.js';
 import { syncTransforms } from './systems/sync.js';
 import { flushDeferredMutations, flushPostPhysicsMutations } from './simulationQueue.js';
 import {
@@ -39,6 +40,8 @@ const POST_PHYSICS_PIPELINE: readonly SystemStep[] = [
   { name: 'syncTransforms', fn: syncTransforms },
   { name: 'resolveProjectiles', fn: resolveProjectiles },
   { name: 'updateExplosions', fn: updateExplosions },
+  // Runs after damage resolution so destroyed ships are accounted for.
+  { name: 'updateMatchStateSystem', fn: updateMatchStateSystem },
 ];
 
 /**

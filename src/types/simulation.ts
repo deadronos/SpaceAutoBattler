@@ -5,6 +5,7 @@ import type { AIManagerState, AIBlackboard, SensorState } from './ai.js';
 import type { ExplosionEvent } from './renderer.js';
 import type { SeededRng } from '../utils/rng.js';
 import type { ShipEntity } from './ship.js';
+import type { Team } from './gameplay.js';
 
 /**
  * Type representing a mutation to the game world that is deferred until a safe point in the loop.
@@ -108,6 +109,44 @@ export interface AiSafetyWarnings {
 }
 
 /**
+ * Lifecycle phase of a match.
+ */
+export type MatchPhase = 'active' | 'ended';
+
+/**
+ * Outcome of a match: the winning team, a draw when both fleets are eliminated,
+ * or null while the match is still active.
+ */
+export type MatchWinner = Team | 'draw' | null;
+
+/**
+ * Match lifecycle state carried on `GameState`.
+ */
+export interface MatchState {
+  /** Current lifecycle phase. */
+  phase: MatchPhase;
+  /** Winning team, `'draw'`, or null while active. */
+  winner: MatchWinner;
+  /** Simulation tick at which the match ended (null while active). */
+  endedAtTick: number | null;
+  /**
+   * True once at least one living ship has been observed. Distinguishes a draw
+   * (all combatants eliminated) from a match that has not spawned ships yet.
+   */
+  hasCombatants: boolean;
+}
+
+/**
+ * Tunables for match-end and rematch behaviour.
+ */
+export interface MatchConfig {
+  /** When true, a reset is queued automatically after the match ends. */
+  autoRematch: boolean;
+  /** Seconds to wait after match end before the auto-rematch queues a reset. */
+  rematchDelaySeconds: number;
+}
+
+/**
  * Flags controlling HUD UI visibility and features.
  */
 export interface HudUiFlags {
@@ -158,6 +197,8 @@ export interface GameState {
   sensors?: SensorState;
   /** Shared blackboard for AI decision making. */
   blackboard: AIBlackboard;
+  /** Match lifecycle state (active/ended, winner, rematch timing). */
+  match: MatchState;
   /** Flags mirrored from the UI store to keep deterministic playback. */
   uiFlags: HudUiFlags;
   /** Active explosion events pooled for renderer consumption. */

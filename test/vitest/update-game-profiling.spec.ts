@@ -81,7 +81,8 @@ describe('updateGame profiling', () => {
 
     nowSpy.mockClear();
     updateGame(state, 0.05);
-    expect(nowSpy).toHaveBeenCalledTimes(24);
+    // One profiled system more than before match tracking joined the post-physics pipeline.
+    expect(nowSpy).toHaveBeenCalledTimes(26);
     expect(state.simulation.subsystemTimings?.durations).toHaveProperty('updateDecisionSystem');
   });
 });

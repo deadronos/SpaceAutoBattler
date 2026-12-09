@@ -38,6 +38,14 @@
 - The sensor broadphase repopulates the same grid instance each tick and updates its adaptive cell size in place when it changes by more than 0.001 units. Turret targeting indexes ships and interceptable projectiles, and resolves ties in ECS query order. Projectile damage builds the reverse AI target index at the first kill in each collision pass.
 - Projectile collision resolution sweeps the segment from each projectile's previous position (recorded by `advanceProjectiles`) to its current position against hull spheres. The ship broadphase query is expanded by the segment length plus the largest hull impact radius, preserving the stable cell-traversal order while preventing fast projectiles from tunneling between ticks.
 
+## Match Lifecycle & Carrier Hangar Reserves
+
+- `GameState.match` (`MatchState` in `src/types/simulation.ts`) tracks `phase` (`active` | `ended`), `winner` (`Team | 'draw' | null`), `endedAtTick`, and `hasCombatants`. `hasCombatants` flips true once a living ship is observed, which distinguishes an all-eliminated draw from a match that has not spawned ships yet.
+- `updateMatchStateSystem` (`src/game/systems/match.ts`) runs last in `POST_PHYSICS_PIPELINE` so projectile and explosion resolution have already destroyed dead ships. It counts living ships (`hp > 0`) per team directly from `state.queries.ships.entities` rather than the AI blackboard, whose team counts are only refreshed on AI ticks. When a team reaches zero it records the winner (or `'draw'` when both are empty).
+- `MATCH_CONFIG` (`src/config/match.ts`) defaults to `autoRematch: false` with `rematchDelaySeconds: 5`. When auto-rematch is enabled and the delay has elapsed, the system calls `requestReset(state)` (coalesced, so repeated ticks queue a single reset). The queued reset runs at the next post-physics flush, never mid-step.
+- `resetGame` restores the match to its default active state and respawns carriers, which re-seeds their hangar reserves.
+- Carriers have a finite hangar reserve: `CarrierLaunchConfig.reserve` (18 in `CARRIER_LAUNCH_CONFIG`) seeds `CarrierComponent.remainingReserve` in `spawnShip`. `updateCarrierLaunchSystem` launches at most `min(batchSize, availableSlots, remainingReserve)` fighters, decrements the reserve by the number launched, and stops once it reaches zero even if active fighters die.
+
 ## Assets, Decoders & Rendering Subsystems
 
 - **glTF & decoders**: Models are cached via `@react-three/drei`’s `useGLTF`. Draco/Meshopt/KTX2 decoding is configured in `src/renderer/loaders/gltfDecoders.ts`; self-hosted decoder assets are emitted under `dist/decoders/` by `vite.config.ts`, and hull GLTFs are shipped compressed.

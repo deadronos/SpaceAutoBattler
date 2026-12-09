@@ -70,6 +70,7 @@ export function createTestGameState(overrides?: Partial<GameState>): GameState {
     timeScale: 1,
     simulation: createTestSimulationState(),
     progressionEvents: new Map(),
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
   } as unknown as GameState;
 
   const state = { ...baseState, ...overrides } as GameState;

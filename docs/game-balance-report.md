@@ -87,7 +87,9 @@ Derivation notes (all `damage / fireRate`):
 - **Carrier** (`src/data/ships/carrier.ts`): primary `28 / 2.2 = 12.73`;
   4× laser `4 × 9 / 1.5 = 24.00` plus beam `18 / 2.5 = 7.20` = `31.20`
   antiFighter; 2× ion `2 × 9 / 1.3 = 13.85` antiCapital; missile
-  `22 / 2.6 = 8.46` any. Durability `320 + 255 = 575`.
+  `22 / 2.6 = 8.46` any. Durability `320 + 255 = 575`. Launched fighters are
+  not counted in these gun-DPS figures; each carrier's lifetime sorties are
+  capped by `CARRIER_LAUNCH_CONFIG.reserve` (18).
 
 ## Weapon / turret inventory
 

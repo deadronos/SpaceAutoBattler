@@ -83,6 +83,7 @@ export function spawnShip(state: GameState, blueprint: ShipBlueprint): ShipEntit
       launchCooldownRemaining: 0,
       activeFighterIds: [],
       launchIndex: 0,
+      remainingReserve: CARRIER_LAUNCH_CONFIG.reserve,
       config: CARRIER_LAUNCH_CONFIG,
     };
   }

@@ -54,6 +54,7 @@ export function createMockGameState(overrides: Partial<GameState> = {}): GameSta
     explosionOverflowWarned: false,
     progressionEvents: new Map(),
     simulation: createTestSimulationState(),
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
     ai: {
       enabled: true,
       tickInterval: 0.1,

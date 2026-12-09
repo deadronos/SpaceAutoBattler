@@ -161,6 +161,76 @@ describe('carrier launch system', () => {
     expect(carrierA.carrier?.activeFighterIds).toEqual([1000]);
     expect(carrierB.carrier?.activeFighterIds).toEqual([1001]);
   });
+
+  it('stops launching once the hangar reserve is exhausted even when fighters die', () => {
+    const config = makeConfig({ cooldownSeconds: 0.1, maxActive: 2, reserve: 3 });
+    const carrier = createCarrierEntity(8, config);
+    const ships: ShipEntity[] = [carrier];
+    const state = createState(ships);
+
+    for (let i = 0; i < 6; i += 1) {
+      updateCarrierLaunchSystem(state, config.cooldownSeconds);
+      flushPostPhysicsMutations(state);
+      ships.splice(1); // Destroy every launched fighter so active slots free up.
+    }
+
+    expect(spawnShipMock).toHaveBeenCalledTimes(3);
+    expect(carrier.carrier?.remainingReserve).toBe(0);
+    expect(carrier.carrier?.activeFighterIds.length).toBe(0);
+  });
+
+  it('still caps simultaneous fighters at maxActive when reserve is plentiful', () => {
+    const config = makeConfig({ cooldownSeconds: 0, maxActive: 2, reserve: 10 });
+    const carrier = createCarrierEntity(9, config);
+    const ships: ShipEntity[] = [carrier];
+    const state = createState(ships);
+
+    for (let i = 0; i < 5; i += 1) {
+      updateCarrierLaunchSystem(state, 0);
+      flushPostPhysicsMutations(state);
+    }
+
+    expect(spawnShipMock).toHaveBeenCalledTimes(config.maxActive);
+    expect(carrier.carrier?.remainingReserve).toBe(config.reserve - config.maxActive);
+  });
+
+  it('does not launch after the match has ended', () => {
+    const config = makeConfig({ cooldownSeconds: 0, reserve: 4 });
+    const carrier = createCarrierEntity(11, config);
+    const ships: ShipEntity[] = [carrier];
+    const state = createState(ships);
+    state.match.phase = 'ended';
+    state.match.winner = 'blue';
+    state.match.endedAtTick = 7;
+    state.match.hasCombatants = true;
+
+    updateCarrierLaunchSystem(state, 0);
+    flushPostPhysicsMutations(state);
+
+    expect(spawnShipMock).not.toHaveBeenCalled();
+    expect(carrier.carrier?.remainingReserve).toBe(config.reserve);
+  });
+
+  it('decrements the reserve exactly by the number of fighters spawned', () => {
+    const config = makeConfig({ cooldownSeconds: 0, maxActive: 6, batchSize: 3, reserve: 5 });
+    const carrier = createCarrierEntity(10, config);
+    const ships: ShipEntity[] = [carrier];
+    const state = createState(ships);
+
+    updateCarrierLaunchSystem(state, 0);
+    flushPostPhysicsMutations(state);
+    expect(spawnShipMock).toHaveBeenCalledTimes(3);
+    expect(carrier.carrier?.remainingReserve).toBe(2);
+
+    updateCarrierLaunchSystem(state, 0);
+    flushPostPhysicsMutations(state);
+    expect(spawnShipMock).toHaveBeenCalledTimes(5);
+    expect(carrier.carrier?.remainingReserve).toBe(0);
+
+    updateCarrierLaunchSystem(state, 0);
+    flushPostPhysicsMutations(state);
+    expect(spawnShipMock).toHaveBeenCalledTimes(5);
+  });
 });
 
 function makeConfig(overrides: Partial<CarrierLaunchConfig> = {}): CarrierLaunchConfig {
@@ -168,6 +238,7 @@ function makeConfig(overrides: Partial<CarrierLaunchConfig> = {}): CarrierLaunch
     maxActive: overrides.maxActive ?? CARRIER_LAUNCH_CONFIG.maxActive,
     cooldownSeconds: overrides.cooldownSeconds ?? CARRIER_LAUNCH_CONFIG.cooldownSeconds,
     batchSize: overrides.batchSize ?? CARRIER_LAUNCH_CONFIG.batchSize,
+    reserve: overrides.reserve ?? CARRIER_LAUNCH_CONFIG.reserve,
     formation: overrides.formation ?? Array.from(CARRIER_LAUNCH_CONFIG.formation),
     jitterRadius: overrides.jitterRadius ?? CARRIER_LAUNCH_CONFIG.jitterRadius,
   };
@@ -208,6 +279,7 @@ function createCarrierEntity(id: number, config: CarrierLaunchConfig): ShipEntit
       launchCooldownRemaining: 0,
       activeFighterIds: [],
       launchIndex: 0,
+      remainingReserve: config.reserve,
       config,
     },
   } as unknown as ShipEntity;
@@ -257,6 +329,7 @@ function createFighterEntity(id: number, blueprint: ShipBlueprint): ShipEntity {
 function createState(ships: ShipEntity[]): GameState {
   return {
     rng: new SeededRng(1234),
+    match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
     queries: {
       ships: { entities: ships },
     },

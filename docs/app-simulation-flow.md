@@ -20,7 +20,7 @@ This document explains how the Space Auto Battler application boots, how the det
 
 ### 2.1 GameState Structure
 
-`createGameState` constructs all simulation subsystems: physics, entity queries, AI doctrine, sensors, explosion pools, and diagnostic counters. Defaults such as fixed-step size (1/20s), deterministic RNG seed (1337), and AI tick budget are centralized here.
+`createGameState` constructs all simulation subsystems: physics, entity queries, AI doctrine, sensors, explosion pools, match lifecycle state (`match`), and diagnostic counters. Defaults such as fixed-step size (1/20s), deterministic RNG seed (1337), and AI tick budget are centralized here.
 
 `spawnInitialFleets` places mirrored blue and red squadrons with deterministic jitter so every run starts from the same configuration unless the RNG seed changes.
 
@@ -45,7 +45,7 @@ This arrangement lets rendering tick at monitor refresh rates while simulation a
 1. Updates simulation clocks and tick counters.
 2. Executes critical systems with fault isolation, recording diagnostics without crashing the loop (AI decision, ship preparation, carrier launches, turret updates, motion integration, projectile advancement).
 3. Flushes deferred mutations, steps Rapier, then flushes post-physics mutations.
-4. Synchronizes ECS transforms, resolves projectile impacts, and updates explosion lifecycles.
+4. Synchronizes ECS transforms, resolves projectile impacts, updates explosion lifecycles, and updates match state (winner/draw detection plus optional auto-rematch).
 
 Note: Rapier stepping uses `physicsWorld.step()` without explicitly passing the `eventQueue` (the queue is created with `{ auto: true }`, and passing it to `step()` has been observed to cause recursive-use errors).
 
@@ -68,7 +68,7 @@ The Zustand `useUiStore` centralizes all operator toggles (pause, speed, post-pr
 1. **Start viewing the simulation** – As a player I load the app and see the 3D battlefield once `GameProvider` finishes creating the deterministic `GameState`, with a loading overlay shown until then.
 2. **Pause or resume combat** – From the controls bar I toggle the pause button, which flips `paused` in the UI store; `BattlefieldSystems` honors it by skipping fixed-step updates while keeping interpolation alpha at zero.
 3. **Adjust simulation speed** – I change the speed dropdown to scale time; the UI store clamps the value and `BattlefieldSystems` multiplies frame delta accordingly before stepping the simulation.
-4. **Reset the battle** – I click Reset to queue a post-physics reset, which clears entities, metrics, and re-spawns the default formations safely after the current tick.
+4. **Reset the battle** – I click Reset to queue a post-physics reset, which clears entities, metrics, match state, and re-spawns the default formations (with full carrier hangar reserves) safely after the current tick. The same reset path is used by the opt-in auto-rematch.
 5. **Introduce reinforcements** – Using the `+ Red` or `+ Blue` buttons spawns an additional ship with deterministic jitter around the team’s anchor zone.
 6. **Monitor fleet health and status** – The HUD reads ECS archetypes to summarize per-team counts and hull integrity, optionally replacing world-space health bars when they are disabled.
 7. **Toggle visual/debug overlays** – Settings drawers interact with the UI store, which mirrors health overlay toggles back to `GameState` for systems that rely on those flags.
