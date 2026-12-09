@@ -75,7 +75,9 @@ export interface AIState {
   nextThinkAt: number;
   /** Cooldown timers for specific actions. */
   cooldowns: {
+    /** AI tick at which the next dodge may start. */
     dodgeAt: number;
+    /** AI tick at which the active dodge burst ends (0 when idle). */
     burstAt: number;
   };
   /** Level of Detail for AI processing (0=high, 1=med, 2=low). */

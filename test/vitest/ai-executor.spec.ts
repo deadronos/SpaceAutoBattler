@@ -184,7 +184,10 @@ describe('writeCommand executors', () => {
     ship.ai!.intent = 'Kite';
     writeCommand(state, ship, ship.ai!, profile, target, null, null);
 
-    expect(ship.ai!.command.heading.x).toBeCloseTo(-1, 2);
+    expect(ship.ai!.command.heading.x).toBeLessThan(-0.9);
+    // Orbit adds a lateral component while the radial retreat still dominates.
+    expect(Math.abs(ship.ai!.command.heading.z)).toBeGreaterThan(0.05);
+    expect(ship.ai!.command.orbit ?? 0).not.toBe(0);
     expect(ship.ai!.command.thrust).toBe(1);
     expect(ship.ai!.command.firePrimary).toBe(true);
   });
