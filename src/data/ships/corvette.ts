@@ -18,7 +18,7 @@ export const CORVETTE_STATS: ShipStats = {
   projectileSpeed: 107,
   range: 220,
   speed: 15,
-  scale: 1,
+  scale: 0.95,
   bulletType: 'bullet:plasma',
   damageType: HULL_DAMAGE_TYPES.corvette ?? 'kinetic',
   armor: HULL_ARMOR_VALUES.corvette ?? 10,

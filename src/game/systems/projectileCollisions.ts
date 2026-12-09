@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import type { GameState, ProjectileEntity, ShipEntity } from '../../types/index.js';
 import type { ProjectileCategory } from '../../types/combat.js';
 import { resolveProjectileCategory, resolveProjectileInfo } from '../../utils/projectileInfo.js';
@@ -11,6 +12,42 @@ import {
 } from './projectileDamage.js';
 
 const SHIP_GRID_CELL_SIZE = 12;
+
+/**
+ * Tests whether the segment from `start` to `end` intersects the sphere
+ * centred at `center` with `radius`.
+ *
+ * Solves the closest-approach quadratic. A segment starting inside the sphere
+ * always hits, a zero-length segment degenerates to a point test, and exact
+ * tangency counts as a hit. No allocations, so it is safe in the
+ * per-projectile hot loop.
+ */
+function segmentIntersectsSphere(
+  start: Vector3,
+  end: Vector3,
+  center: Vector3,
+  radius: number,
+): boolean {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const dz = end.z - start.z;
+  const fx = start.x - center.x;
+  const fy = start.y - center.y;
+  const fz = start.z - center.z;
+
+  const c = fx * fx + fy * fy + fz * fz - radius * radius;
+  if (c <= 0) return true; // Start is inside (or exactly on) the sphere.
+
+  const a = dx * dx + dy * dy + dz * dz;
+  if (a <= 1e-12) return false; // No movement and the start is outside.
+
+  const b = 2 * (fx * dx + fy * dy + fz * dz);
+  const discriminant = b * b - 4 * a * c;
+  if (discriminant < 0) return false;
+
+  const t = (-b - Math.sqrt(discriminant)) / (2 * a);
+  return t >= 0 && t <= 1;
+}
 
 function isProjectileArmed(projectile: ProjectileEntity, now: number): boolean {
   const armingTime = projectile.projectile.armingTime ?? 0;
@@ -78,7 +115,8 @@ function applyAoeDamage(
 
 /**
  * Resolves projectile collisions and timeouts.
- * Checks for impacts using a spatial hash and applies damage/AoE effects.
+ * Sweeps each projectile's travelled segment against ships using a spatial
+ * hash for the broad phase, then applies damage/AoE effects.
  *
  * @param {GameState} state - The game state.
  * @param {number} delta - The time step.
@@ -135,13 +173,18 @@ export function resolveProjectiles(state: GameState, delta: number): void {
       continue;
     }
 
+    const currentPosition = projectile.transform.position;
+    // Missing history (e.g. hand-built test entities) degrades to a point test.
+    const previousPosition = projectile.projectile.previousPosition ?? currentPosition;
+    const sweepDistance = previousPosition.distanceTo(currentPosition);
+
     // Proximity fuse check
     if (projectile.projectile.proximityFuse && isProjectileArmed(projectile, state.time)) {
       const fuseRadius = projectile.projectile.proximityFuse.radius;
       const fuseTargets = querySpatialHash(
         shipSpatialHash,
-        projectile.transform.position,
-        fuseRadius,
+        currentPosition,
+        sweepDistance + fuseRadius,
         targets,
       );
 
@@ -149,8 +192,14 @@ export function resolveProjectiles(state: GameState, delta: number): void {
       for (const target of fuseTargets) {
         if (target.ship.hp <= 0) continue;
         if (target.ship.team === projectile.projectile.team) continue;
-        const dist = target.transform.position.distanceTo(projectile.transform.position);
-        if (dist <= fuseRadius) {
+        if (
+          segmentIntersectsSphere(
+            previousPosition,
+            currentPosition,
+            target.transform.position,
+            fuseRadius,
+          )
+        ) {
           triggered = true;
           break;
         }
@@ -168,21 +217,26 @@ export function resolveProjectiles(state: GameState, delta: number): void {
     const info = resolveProjectileInfo(projectile.projectile.bulletType);
     const projRadius =
       info.config.colliderRadius ?? Math.max(0.08, projectile.transform.scale * 1.2);
-    const searchRadius = maxShipImpactRadius + projRadius;
+    // Cover the whole swept segment: any ship the segment can touch lies
+    // within `sweepDistance + maxShipImpactRadius + projRadius` of the endpoint.
+    const searchRadius = sweepDistance + maxShipImpactRadius + projRadius;
 
-    const nearbyShips = querySpatialHash(
-      shipSpatialHash,
-      projectile.transform.position,
-      searchRadius,
-      targets,
-    );
+    const nearbyShips = querySpatialHash(shipSpatialHash, currentPosition, searchRadius, targets);
 
     for (const ship of nearbyShips) {
       if (ship.ship.hp <= 0) continue;
       const impactRadius = ship.transform.scale * 0.9 + projRadius;
       if (ship.ship.team === projectile.projectile.team) continue;
-      const distance = ship.transform.position.distanceTo(projectile.transform.position);
-      if (distance > impactRadius) continue;
+      if (
+        !segmentIntersectsSphere(
+          previousPosition,
+          currentPosition,
+          ship.transform.position,
+          impactRadius,
+        )
+      ) {
+        continue;
+      }
       if (!isProjectileArmed(projectile, state.time)) {
         // Not armed yet — skip damage but allow future collisions.
         continue;

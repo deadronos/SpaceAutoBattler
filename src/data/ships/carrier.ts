@@ -18,7 +18,7 @@ export const CARRIER_STATS: ShipStats = {
   projectileSpeed: 67,
   range: 600,
   speed: 7,
-  scale: 1,
+  scale: 1.7,
   bulletType: 'bullet:ion',
   damageType: HULL_DAMAGE_TYPES.carrier ?? 'kinetic',
   armor: HULL_ARMOR_VALUES.carrier ?? 10,

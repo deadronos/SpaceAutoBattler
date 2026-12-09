@@ -50,7 +50,8 @@ export function spawnProjectileEntity(
         rotation,
         scale: visualScale,
       },
-      projectile: { ...projectile },
+      // Seed the swept-collision origin so the first tick has a valid segment.
+      projectile: { ...projectile, previousPosition: position.clone() },
       direction: spawnDirection,
     }) as ProjectileEntity;
 

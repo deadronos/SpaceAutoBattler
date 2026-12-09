@@ -38,6 +38,14 @@ export function advanceProjectiles(state: GameState, delta: number): void {
     const move = projectile.projectile.speed * delta;
     const direction = projectile.direction;
     const current = projectile.transform.position;
+    // Record where this tick started so collision resolution can sweep the
+    // whole travelled segment instead of only testing the endpoint.
+    const previous = projectile.projectile.previousPosition;
+    if (previous) {
+      previous.copy(current);
+    } else {
+      projectile.projectile.previousPosition = current.clone();
+    }
     const next = TEMP_POS.copy(current).addScaledVector(direction, move);
     clampToWorld(next);
 

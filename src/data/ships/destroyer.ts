@@ -19,7 +19,7 @@ export const DESTROYER_STATS: ShipStats = {
   projectileSpeed: 67,
   range: 700,
   speed: 10,
-  scale: 1,
+  scale: 1.4,
   bulletType: 'bullet:heavy',
   damageType: HULL_DAMAGE_TYPES.destroyer ?? 'kinetic',
   armor: HULL_ARMOR_VALUES.destroyer ?? 10,
