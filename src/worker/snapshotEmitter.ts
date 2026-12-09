@@ -5,10 +5,26 @@ import { copyTransformViews } from './transformViews.js';
 import { coerceHull, coerceTeam } from './entityCoercion.js';
 import { freeSlot, getOrAllocateSlot } from './shipSlotTable.js';
 import type { WorkerState } from './workerState.js';
-import type { GameEntity, GameState } from '../types/index.js';
+import type { GameEntity, GameState, MatchState } from '../types/index.js';
 
 type Post = (message: WorkerToMainMessage) => void;
 type PostWithTransfer = (message: WorkerToMainMessage, transfer: Transferable[]) => void;
+
+/**
+ * Copies the worker's live match state into the snapshot payload. The copy keeps
+ * the object immutable for main-thread subscribers (the worker mutates
+ * `GameState.match` in place) and degrades to an active match when a test or
+ * stub state has no match object.
+ */
+export function snapshotMatchState(game: GameState): MatchState {
+  const match = game.match as MatchState | undefined;
+  return {
+    phase: match?.phase ?? 'active',
+    winner: match?.winner ?? null,
+    endedAtTick: match?.endedAtTick ?? null,
+    hasCombatants: match?.hasCombatants ?? false,
+  };
+}
 
 export function computeShipDiffs(
   ws: WorkerState,
@@ -59,6 +75,7 @@ export function emitSnapshot(
 
   const ships = game.queries.ships.entities as GameEntity[];
   const { created, destroyed } = computeShipDiffs(ws, game);
+  const match = snapshotMatchState(game);
 
   if (page) {
     writeShipTransforms(ws, game, page.views);
@@ -70,6 +87,7 @@ export function emitSnapshot(
       shipCount: ships.length,
       created,
       destroyed,
+      match,
       sharedPage,
     });
     return;
@@ -93,6 +111,7 @@ export function emitSnapshot(
       shipCount: ships.length,
       created,
       destroyed,
+      match,
       buffer,
     },
     [buffer],

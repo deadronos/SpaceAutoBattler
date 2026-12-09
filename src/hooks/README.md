@@ -25,6 +25,7 @@ Custom React hooks for game logic integration with React Three Fiber components.
 | **useStarSphereUniforms.ts**        | `StarSphere` per-frame uniform updates (time, camera, textures)   |
 | **useStarTextures.ts**              | Hook for loading and caching star textures                        |
 | **useTimeout.ts**                   | Runs a callback once after `delayMs` (disable with `null`)        |
+| **useWorkerMatch.ts**               | Subscribes to worker match state for the HUD in worker-only mode  |
 
 ### [interpolation/](./interpolation/) - Ship Interpolation Helpers
 

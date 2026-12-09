@@ -5,9 +5,14 @@ import { Hud } from '../../src/components/Hud';
 import * as GameContext from '../../src/app/context';
 import * as UiStore from '../../src/app/uiStore';
 import * as ArchetypeHooks from '../../src/hooks/useArchetypeEntities';
+import * as WorkerMatchHook from '../../src/hooks/useWorkerMatch';
 
 vi.mock('../../src/app/context', () => ({
   useOptionalGameState: vi.fn(),
+}));
+
+vi.mock('../../src/hooks/useWorkerMatch', () => ({
+  useWorkerMatch: vi.fn(() => null),
 }));
 
 vi.mock('../../src/app/uiStore', () => ({
@@ -54,6 +59,7 @@ describe('Hud', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (WorkerMatchHook.useWorkerMatch as any).mockReturnValue(null);
     mockUiState = {
       hudHealthBarsEnabled: true,
       selectedShipId: null,
@@ -151,6 +157,27 @@ describe('Hud', () => {
     render(<Hud />);
 
     expect(screen.getByText('0 ships · Draw')).toBeTruthy();
+  });
+
+  it('renders the worker match result in worker-only mode', () => {
+    // Render-only state never receives simulation updates, so its match stays active.
+    (GameContext.useOptionalGameState as any).mockReturnValue({
+      queries: {
+        ships: {},
+      },
+      match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
+    });
+    (ArchetypeHooks.useArchetypeEntities as any).mockReturnValue([]);
+    (WorkerMatchHook.useWorkerMatch as any).mockReturnValue({
+      phase: 'ended',
+      winner: 'blue',
+      endedAtTick: 12,
+      hasCombatants: true,
+    });
+
+    render(<Hud />);
+
+    expect(screen.getByText('0 ships · Alliance victory')).toBeTruthy();
   });
 
   it('renders inline Follow/Unfollow and Clear actions for the selected ship', () => {

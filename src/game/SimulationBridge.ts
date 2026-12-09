@@ -14,6 +14,7 @@ import {
 } from '../worker/transformsLayout.js';
 import { reportLifecycleError } from '../utils/errorReporting.js';
 import { sampleShipMotion } from './workerSnapshotSampler.js';
+import type { MatchState } from '../types/index.js';
 
 export {
   shouldDebugWorkerSimulation,
@@ -37,6 +38,8 @@ export class SimulationBridge {
   private latestTransferViews: ReturnType<typeof createTransformSoAViews> | null = null;
   private latestTick: number | null = null;
   private latestShipCount: number | null = null;
+  private latestMatch: MatchState | null = null;
+  private readonly matchListeners = new Set<() => void>();
   private lastError: { message: string; stack?: string } | null = null;
   private slotByShipId = new Map<number, number>();
   private metaByShipId = new Map<number, { team: 'blue' | 'red' }>();
@@ -131,6 +134,8 @@ export class SimulationBridge {
 
         this.latestTick = message.tick;
         this.latestShipCount = message.shipCount;
+        // Protocol compatibility: older/partial snapshots may omit match state.
+        if (message.match) this.setLatestMatch(message.match);
 
         for (const created of message.created) {
           if (created.kind !== 'ship') continue;
@@ -250,6 +255,23 @@ export class SimulationBridge {
     return this.latestTick;
   }
 
+  /**
+   * Latest match lifecycle reported by the worker, or null before the first
+   * snapshot. The reference only changes when a value changes, so it is safe
+   * for `useSyncExternalStore`.
+   */
+  getLatestMatch(): MatchState | null {
+    return this.latestMatch;
+  }
+
+  /** Subscribe to match lifecycle changes. Returns an unsubscribe function. */
+  subscribeMatch(listener: () => void): () => void {
+    this.matchListeners.add(listener);
+    return () => {
+      this.matchListeners.delete(listener);
+    };
+  }
+
   /** Borrow the latest views for synchronous use. The next snapshot can recycle them. */
   getLatestViews(): ReturnType<typeof createTransformSoAViews> | null {
     return this.latestSharedPage?.views ?? this.latestTransferViews;
@@ -289,6 +311,7 @@ export class SimulationBridge {
   }
 
   dispose(): void {
+    this.matchListeners.clear();
     try {
       this.post({ type: 'shutdown' });
     } catch (error) {
@@ -296,6 +319,27 @@ export class SimulationBridge {
     }
 
     this.worker.terminate();
+  }
+
+  private setLatestMatch(next: MatchState): void {
+    const previous = this.latestMatch;
+    if (
+      previous &&
+      previous.phase === next.phase &&
+      previous.winner === next.winner &&
+      previous.endedAtTick === next.endedAtTick &&
+      previous.hasCombatants === next.hasCombatants
+    ) {
+      return;
+    }
+
+    this.latestMatch = {
+      phase: next.phase,
+      winner: next.winner,
+      endedAtTick: next.endedAtTick,
+      hasCombatants: next.hasCombatants,
+    };
+    for (const listener of this.matchListeners) listener();
   }
 
   private post(message: MainToWorkerMessage, transfer: Transferable[] = []): void {

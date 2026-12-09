@@ -1,8 +1,8 @@
 import { readBooleanParam } from '../utils/queryParams.js';
 
-/** Worker simulation is enabled via `?sim_worker` or `?sim_worker_render`. */
+/** Worker simulation is enabled via `?sim_worker` or any worker-render mode. */
 export function shouldEnableWorkerSimulation(): boolean {
-  return readBooleanParam('sim_worker') || readBooleanParam('sim_worker_render');
+  return readBooleanParam('sim_worker') || shouldRenderWorkerShips();
 }
 
 /** Worker-driven ship rendering via `?sim_worker_render` or `?sim_worker_render_only`. */

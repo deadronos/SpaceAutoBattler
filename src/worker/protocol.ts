@@ -1,6 +1,9 @@
 import type { AiOverrideSlice } from '../game/config/aiOverrides.js';
 export type { AiOverrideSlice };
 
+import type { MatchState } from '../types/index.js';
+export type { MatchState };
+
 import type { TransformSoALayout } from './transformsLayout.js';
 export type { TransformSoALayout } from './transformsLayout.js';
 
@@ -65,6 +68,12 @@ export type WorkerToMainMessage =
       shipCount: number;
       created: CreatedEntity[];
       destroyed: number[];
+      /**
+       * Match lifecycle copied from the worker's authoritative `GameState.match`.
+       * A few primitives only; lets the HUD render victory/defeat while the main
+       * thread owns a render-only state.
+       */
+      match: MatchState;
       buffer?: ArrayBuffer;
       sharedPage?: number;
     }

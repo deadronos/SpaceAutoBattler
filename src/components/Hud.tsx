@@ -12,6 +12,7 @@ import { SettingsDrawer, DebugDrawer } from './HudToggleDrawer.js';
 import { formatPercentRounded } from '../utils/format.js';
 import { clamp } from '../utils/math.js';
 import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
+import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 
 interface TeamSummary {
   team: 'blue' | 'red';
@@ -47,13 +48,17 @@ export function Hud(): React.ReactElement {
     () => (selectedShipId != null ? ships.find((ship) => ship.id === selectedShipId) : undefined),
     [ships, selectedShipId],
   );
+  // In worker-only mode the render-only state never receives simulation
+  // updates; prefer the worker's match lifecycle when it is available.
+  const workerMatch = useWorkerMatch();
+  const match = workerMatch ?? state?.match;
   const battleSubtitle = formatBattleSubtitle(
     Boolean(state),
     blue.ships,
     red.ships,
     paused,
     timeScale,
-    state?.match,
+    match,
   );
 
   return (
