@@ -157,8 +157,9 @@ key exports, and any notable dependencies or behaviors.
   `shipControl.ts`.
 - Decision (AI) modules live under `src/game/systems/decision/` and include
   `manager.ts`, `blackboard.ts`, `interrupts.ts`, `intents.ts`,
-  `intent-utils.ts`, `combat-intents.ts`, `tactical-intents.ts`, and
-  `formation-intents.ts`.
+  `intent-utils.ts`, `combat-intents.ts`, `tactical-intents.ts`,
+  `formation-intents.ts`, `steering.ts` (orbit/dodge), and `separation.ts`
+  (local ship avoidance).
 
 - `systems.ts` — System orchestrator that registers and steps per-frame
   simulation systems.

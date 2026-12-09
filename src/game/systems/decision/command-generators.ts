@@ -16,12 +16,17 @@ import {
   getHpRatio,
 } from './intent-utils.js';
 import { getForwardFromQuaternion } from '../../../utils/vector.js';
+import { isTargetInPrimaryArc } from '../../combat/firingArc.js';
+import { blendOrbitHeading, getOrbitSign } from './steering.js';
+import { TEMP_DECISION_STEERING_RADIAL } from '../../../utils/tempVectors.js';
 
 export interface CommandResult {
   thrust: number;
   firePrimary: boolean;
   targetId?: EntityId;
   distanceToTarget: number | null;
+  /** Signed orbit weight for this command (0 when not orbiting). */
+  orbit?: number;
 }
 
 /**
@@ -185,11 +190,15 @@ export function computeRegroupCommand(
 /**
  * Generates an Escort command.
  *
+ * Escorts stay glued to their VIP but may engage a nearby enemy threat when it
+ * is both inside weapon range and aligned with the forward firing arc.
+ *
  * @param {GameState} state - The game state.
  * @param {ShipEntity} ship - The AI ship.
  * @param {BehaviorProfile} profile - The behavior profile.
  * @param {ShipEntity | null} escortTarget - The escort target.
  * @param {EscortAssignment | null} escortAssignment - Escort details.
+ * @param {ShipEntity | null} threat - Nearby enemy threat resolved by the caller.
  * @param {Vector3} heading - Vector to write the heading to.
  * @returns {CommandResult} The command parameters.
  */
@@ -199,6 +208,7 @@ export function computeEscortCommand(
   profile: BehaviorProfile,
   escortTarget: ShipEntity | null,
   escortAssignment: EscortAssignment | null,
+  threat: ShipEntity | null,
   heading: Vector3,
 ): CommandResult {
   if (escortTarget) {
@@ -209,10 +219,26 @@ export function computeEscortCommand(
   } else {
     getForwardFromQuaternion(ship.transform.rotation, heading);
   }
+
+  let firePrimary = false;
+  let targetId: EntityId | undefined = escortTarget?.id;
+  if (
+    threat &&
+    threat.ship &&
+    threat.ship.team !== ship.ship.team &&
+    threat.ship.hp > 0 &&
+    ship.transform.position.distanceToSquared(threat.transform.position) <=
+      ship.ship.range * ship.ship.range &&
+    isTargetInPrimaryArc(ship, threat)
+  ) {
+    firePrimary = true;
+    targetId = threat.id;
+  }
+
   return {
     thrust: 0.8,
-    firePrimary: false,
-    targetId: escortTarget?.id,
+    firePrimary,
+    targetId,
     distanceToTarget: null,
   };
 }
@@ -243,11 +269,34 @@ export function computeKiteCommand(
       ship.transform.rotation,
     );
     const distanceToTarget = getDistanceBetween(ship, target);
+    const [desiredMin, desiredMax] = getEffectiveRange(
+      ship,
+      profile,
+      distanceToTarget,
+      state.ai.tickIndex,
+    );
+    const targetDir = TEMP_DECISION_STEERING_RADIAL.copy(target.transform.position).sub(
+      ship.transform.position,
+    );
+    if (targetDir.lengthSq() < 1e-8) {
+      targetDir.copy(heading);
+    } else {
+      targetDir.normalize();
+    }
+    const orbit = blendOrbitHeading(
+      heading,
+      targetDir,
+      profile,
+      (desiredMin + desiredMax) * 0.5,
+      distanceToTarget >= desiredMin && distanceToTarget <= desiredMax,
+      getOrbitSign(ship),
+    );
     return {
       thrust: 1,
       firePrimary: true,
       targetId: target.id,
       distanceToTarget,
+      orbit,
     };
   } else {
     getForwardFromQuaternion(ship.transform.rotation, heading);
@@ -311,6 +360,14 @@ export function computeAttackCommand(
     );
     const dist = getDistanceBetween(ship, target);
     const [desiredMin, desiredMax] = getEffectiveRange(ship, profile, dist, state.ai.tickIndex);
+    const targetDir = TEMP_DECISION_STEERING_RADIAL.copy(target.transform.position).sub(
+      ship.transform.position,
+    );
+    if (targetDir.lengthSq() < 1e-8) {
+      targetDir.copy(heading);
+    } else {
+      targetDir.normalize();
+    }
     let thrust: number;
     if (dist > desiredMax) {
       thrust = 1;
@@ -320,11 +377,20 @@ export function computeAttackCommand(
     } else {
       thrust = 0.35;
     }
+    const orbit = blendOrbitHeading(
+      heading,
+      targetDir,
+      profile,
+      (desiredMin + desiredMax) * 0.5,
+      dist >= desiredMin && dist <= desiredMax,
+      getOrbitSign(ship),
+    );
     return {
       thrust,
       firePrimary: dist <= ship.ship.range,
       targetId: target.id,
       distanceToTarget: dist,
+      orbit,
     };
   } else {
     getForwardFromQuaternion(ship.transform.rotation, heading);

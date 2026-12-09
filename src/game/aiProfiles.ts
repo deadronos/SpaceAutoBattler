@@ -28,8 +28,11 @@ import { ErrorCategory, reportRecoverableGameError } from './errors.js';
  *
  * - orbit: number
  *   - Purpose: bias that causes the ship to offset its heading around the
- *     target (circling / side-approach). The exact units are the internal
- *     steering implementation's expected units (angle offset or radial offset).
+ *     target (circling / side-approach). Consumed by `blendOrbitHeading` in
+ *     `src/game/systems/decision/steering.ts`, which blends a horizontal
+ *     tangential component into Attack/Kite headings (scaled by orbit distance
+ *     over the desired-range midpoint) and reports the signed weight through
+ *     `AICommand.orbit`.
  *   - Steering effect: produces a persistent lateral turning command rather
  *     than a pure head-on intercept; increases continuous yaw/turning rate.
  *   - Oscillation risk: High orbit values create sustained turning which, if
@@ -61,7 +64,10 @@ import { ErrorCategory, reportRecoverableGameError } from './errors.js';
  *
  * - dodgeFreq: [0..1]
  *   - Purpose: frequency/probability scalar for issuing short dodge maneuvers
- *     (lateral or vertical impulse moves) when threatened.
+ *     (lateral or vertical impulse moves) when threatened. Consumed by
+ *     `computeDodgeStrafe` in `src/game/systems/decision/steering.ts`, together
+ *     with `ai.traits.dodge` and `ai.cooldowns.dodgeAt`, to produce a decaying
+ *     lateral strafe burst written to `AICommand.strafe`.
  *   - Steering effect: injects short, high-rate lateral/vertical steering and
  *     thrust impulses that override normal motion commands.
  *   - Oscillation risk: High dodge rates produce a lot of high-frequency motion

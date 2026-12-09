@@ -97,6 +97,16 @@ export const TEMP_DECISION_TARGET_VEL = new Vector3();
 export const TEMP_DECISION_SHIP_VEL = new Vector3();
 export const TEMP_DECISION_REL_VEL = new Vector3();
 
+// decision/steering.ts
+export const TEMP_DECISION_STEERING_TANGENT = new Vector3();
+export const TEMP_DECISION_STEERING_RADIAL = new Vector3();
+
+// decision/separation.ts
+export const TEMP_DECISION_SEPARATION = new Vector3();
+
+// combat/firingArc.ts
+export const TEMP_COMBAT_FIRING_ARC = new Vector3();
+
 // sensors.ts
 export const TEMP_SENSORS_FORWARD = new Vector3();
 export const TEMP_SENSORS_VECTOR = new Vector3();

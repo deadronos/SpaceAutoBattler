@@ -5,15 +5,8 @@ import { fireProjectile } from '../projectiles.js';
 import type { ShipDecision } from './aiExecutor.js';
 import { TEMP_DIR, TEMP_REL_POS } from './sharedTemps.js';
 import { computeInterceptHeadingVector } from '../../combat/aiming.js';
+import { PRIMARY_WEAPON_ARC_COS } from '../../combat/firingArc.js';
 import { getForwardFromQuaternion } from '../../../utils/vector.js';
-
-/**
- * Half-angle (radians) of the primary weapon forward firing cone.
- * Primary guns are fixed forward mounts, so a target outside this cone cannot
- * be engaged even when steering still requests `firePrimary`.
- */
-const PRIMARY_WEAPON_HALF_ARC = Math.PI / 3;
-const PRIMARY_WEAPON_ARC_COS = Math.cos(PRIMARY_WEAPON_HALF_ARC);
 
 function isFiniteVector(v: Vector3): boolean {
   return Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);

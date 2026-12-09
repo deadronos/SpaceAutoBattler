@@ -7,6 +7,9 @@ This document summarizes recent analysis and recommended experiments to increase
 - AI V2 steering is yaw-only (ships don't pitch/roll), but vertical maneuvering is supported behind `AI_CONFIG.verticalEnabled` (see `src/game/config.ts`). Command execution is in `src/game/systems/shipControl/` (`executeAICommand(...)` delegates to `executeShipAi(...)`), and movement is handled by the motion system in `src/game/systems/motion/`.
 - Spawns are not strictly 2D — `spawnInitialFleets` and `spawnRandomShip` (exported from `src/game/state.ts`, implemented in `src/game/spawnFleets.ts`) sample Y from the seeded `SeededRng`. Vertical dispersion is scaled by `SPAWN_CONFIG.verticalSpreadFactor`.
 - Ship mobility tuning lives in `src/data/shipStats.ts` (re-exported as `SHIP_STATS` from `src/game/ships.ts`) and AI behavior profiles in `src/game/aiProfiles.ts` (fields: `desiredRange`, `aggression`, `patience`, `orbit`, `dodgeFreq`).
+  - `orbit` now drives a tangential blend on Attack/Kite headings (`src/game/systems/decision/steering.ts`), scaled by orbit distance over the desired-range midpoint and reduced outside the band so closing/retreating still wins.
+  - `dodgeFreq` (with `ai.traits.dodge` and `ai.cooldowns.dodgeAt`) drives decaying lateral strafe bursts written to `AICommand.strafe`.
+  - Local `src/game/systems/decision/separation.ts` adds a capped, spatial-grid-based avoidance vector so escorts/brawlers do not stack; it separates from all ships but can never fully override the combat heading.
 - The world cube size and clamping are controlled by `WORLD_SIZE`/`WORLD_HALF` and `clampToWorld(...)` in `src/game/config.ts` (current `WORLD_SIZE = 8000`).
 
 ## Why both fleets "hold" (probable causes)
