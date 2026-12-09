@@ -1,11 +1,21 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it } from 'vite-plus/test';
 import { Vector3 } from 'three';
 import { createDefaultMetrics } from '../../src/game/metrics.js';
 import { resolveBehaviorProfile } from '../../src/game/aiProfiles.js';
+import { setAiOverrideProvider } from '../../src/game/config.js';
 import { __aiTestHooks } from '../support/aiTestHooks.js';
 import type { GameState, ShipEntity } from '../../src/types/index.js';
 
-const { selectIntent, writeCommand } = __aiTestHooks;
+const { selectIntent, writeCommand, scoreAttackIntent, scoreInterceptIntent } = __aiTestHooks;
+
+function disableEngagementBoost(): void {
+  setAiOverrideProvider(() => ({
+    aiEngagementBoostEnabled: false,
+    aiVerticalEnabled: null,
+    aiTickRateExperimentEnabled: null,
+    aiRangePolicy: null,
+  }));
+}
 
 function createState(time = 0): GameState {
   return {
@@ -114,6 +124,10 @@ function createShip(
 }
 
 describe('Engagement Boost Acceptance Criteria', () => {
+  afterEach(() => {
+    setAiOverrideProvider(null);
+  });
+
   it('demonstrates opening salvo boost increases aggression-based intent scores', () => {
     // Test specific case where boost should make a difference
     const ship = createShip(1, 'blue', new Vector3(), 'brawler');
@@ -230,5 +244,47 @@ describe('Engagement Boost Acceptance Criteria', () => {
     // Escort should have highest engagement bias, artillery lowest
     expect(profileScores.escort).toBeGreaterThan(profileScores.artillery);
     expect(profileScores.brawler).toBeGreaterThan(profileScores.kiter);
+  });
+
+  it('honours the runtime engagementBoostEnabled override when scoring intercept', () => {
+    // Outside the opening salvo window so the only boost delta is engagementBias.
+    const state = createState(100);
+    const ship = createShip(1, 'blue', new Vector3(), 'brawler');
+    const target = createShip(2, 'red', new Vector3(150, 0, 0));
+    const profile = resolveBehaviorProfile('brawler');
+    const traits = ship.ai!.traits;
+
+    const boosted = scoreInterceptIntent(state, ship, profile, target, null, 'hold', traits, null);
+    disableEngagementBoost();
+    const unboosted = scoreInterceptIntent(
+      state,
+      ship,
+      profile,
+      target,
+      null,
+      'hold',
+      traits,
+      null,
+    );
+
+    expect(profile.engagementBias).toBeGreaterThan(0);
+    expect(boosted - unboosted).toBeCloseTo(profile.engagementBias ?? 0, 5);
+  });
+
+  it('honours the runtime engagementBoostEnabled override when selecting an intent', () => {
+    const state = createState(5);
+    const ship = createShip(1, 'blue', new Vector3(), 'brawler');
+    const target = createShip(2, 'red', new Vector3(150, 0, 0));
+    const profile = resolveBehaviorProfile('brawler');
+
+    const boosted = selectIntent(state, ship, ship.ai!, profile, target, null, null);
+    disableEngagementBoost();
+    const expectedAttack = scoreAttackIntent(state, ship, profile, target, 'hold', ship.ai!.traits);
+    const unboosted = selectIntent(state, ship, ship.ai!, profile, target, null, null);
+
+    expect(boosted.intent).toBe('Attack');
+    expect(unboosted.intent).toBe('Attack');
+    expect(unboosted.score).toBe(expectedAttack);
+    expect(boosted.score).toBeGreaterThan(unboosted.score);
   });
 });

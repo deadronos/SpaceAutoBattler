@@ -4,6 +4,7 @@ import { createDefaultMetrics } from '../../src/game/metrics.js';
 import { resolveBehaviorProfile } from '../../src/game/aiProfiles.js';
 import { generateTraitsFromSeed } from '../../src/game/aiTraits.js';
 import { createDefaultMotionStats } from '../../src/game/ships.js';
+import { setAiOverrideProvider } from '../../src/game/config.js';
 import { __aiTestHooks } from '../support/aiTestHooks.js';
 import type { BehaviorProfile, GameState, ShipEntity } from '../../src/types/index.js';
 import { applyProgressionDefaults } from './helpers/progression.js';
@@ -45,6 +46,36 @@ describe('AI vertical clamp', () => {
 
     const headingY = Math.abs(ship.ai!.command.heading.y);
     expect(headingY).toBeLessThanOrEqual(0.450001);
+  });
+
+  it('honours the runtime verticalEnabled override', () => {
+    const { state, ship, target } = createStateWithShips('fighter', 'escort');
+    const profile = {
+      ...resolveBehaviorProfile('escort'),
+      verticalManeuver: 0.7,
+    } as BehaviorProfile;
+
+    setAiOverrideProvider(() => ({
+      aiVerticalEnabled: false,
+      aiEngagementBoostEnabled: null,
+      aiTickRateExperimentEnabled: null,
+      aiRangePolicy: null,
+    }));
+
+    try {
+      ship.ai!.intent = 'Attack';
+      ship.ai!.command.heading.set(0, 0, 1);
+      target.transform.position.set(0, 1000, 200);
+
+      writeCommand(state, ship, ship.ai!, profile, target, null, null);
+
+      // Vertical perturbation and the post-smoothing clamp are both skipped,
+      // so the raw 3D aim toward the target survives.
+      expect(Math.abs(ship.ai!.command.heading.y)).toBeGreaterThan(0.9);
+      expect(state.blackboard.verticalDispersion?.headingYSamples.length).toBe(0);
+    } finally {
+      setAiOverrideProvider(null);
+    }
   });
 });
 

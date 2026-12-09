@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three';
 import type { GameState, ShipEntity } from '../../../types/index.js';
 import { recordBandSample } from '../../metrics.js';
-import { TEMP_DIR, TEMP_POS, TEMP_QUAT, TEMP_REL_POS } from './sharedTemps.js';
+import { TEMP_DIR, TEMP_HEADING, TEMP_POS, TEMP_QUAT, TEMP_REL_POS } from './sharedTemps.js';
 import { handleMissingAi } from './aiSafety.js';
 import { getForwardFromQuaternion } from '../../../utils/vector.js';
 import { reportQueryError } from '../../../utils/errorReporting.js';
@@ -50,11 +50,14 @@ export function executeShipAi(state: GameState, ship: ShipEntity, delta: number)
   const command = ai.command;
   command.ttl = Math.max(0, command.ttl - delta);
 
-  const heading = command.heading;
-  if (heading.lengthSq() < 1e-5) {
+  // `command.heading` stores the AI's intended heading across ticks: read it,
+  // but never mutate it. The per-tick turn-rate clamp is computed into scratch
+  // and returned as the decision heading instead.
+  const heading = TEMP_HEADING;
+  if (command.heading.lengthSq() < 1e-5) {
     getForwardFromQuaternion(ship.transform.rotation, heading);
   } else {
-    heading.normalize();
+    heading.copy(command.heading).normalize();
   }
 
   try {

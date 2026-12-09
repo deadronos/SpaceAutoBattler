@@ -6,7 +6,7 @@ import type {
   ShipEntity,
   TeamPosture,
 } from '../../../types/index.js';
-import { AI_CONFIG } from '../../config.js';
+import { getEffectiveAIConfig } from '../../config.js';
 import {
   quantizeScore,
   computeBandPreferenceBonus,
@@ -76,7 +76,7 @@ export function scoreInterceptIntent(
   }
   const focusLoad = getFocusFireLoad(state, ship.ship.team, target.id);
   score += Math.max(-70, 28 - focusLoad * 24);
-  if (AI_CONFIG.engagementBoostEnabled && profile.engagementBias) {
+  if (getEffectiveAIConfig().engagementBoostEnabled && profile.engagementBias) {
     score += profile.engagementBias;
   }
 

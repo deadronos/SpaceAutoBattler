@@ -5,7 +5,7 @@ import type {
   GameState,
   ShipEntity,
 } from '../../../types/index.js';
-import { AI_CONFIG } from '../../config.js';
+import { AI_CONFIG, getEffectiveAIConfig } from '../../config.js';
 import {
   quantizeScore,
   getIntentPriority,
@@ -94,7 +94,7 @@ export function selectIntent(
   candidates.push({ intent: 'Flee', score: fleeScore, target: primaryTarget });
 
   if (
-    AI_CONFIG.engagementBoostEnabled &&
+    getEffectiveAIConfig().engagementBoostEnabled &&
     state.time <= AI_CONFIG.openingSalvoDuration &&
     state.blackboard.strengthRatio[ship.ship.team] <= AI_CONFIG.strengthRatioThreshold
   ) {

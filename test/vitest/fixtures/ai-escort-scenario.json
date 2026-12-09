@@ -15,7 +15,7 @@
           "intent": "Reposition",
           "thrust": 0.55,
           "fire": false,
-          "heading": [0, 0.028, 1],
+          "heading": [0.994, 0.028, 0.113],
           "lod": 2,
           "score": 325
         },
@@ -91,11 +91,11 @@
           "id": 1,
           "intent": "Attack",
           "targetId": 4,
-          "thrust": 0.35,
+          "thrust": 0.6,
           "fire": true,
-          "heading": [0.992, -0.008, -0.129],
+          "heading": [-0.992, -0.009, 0.124],
           "lod": 0,
-          "score": 1335.6
+          "score": 1101
         },
         {
           "id": 2,
@@ -105,7 +105,7 @@
           "fire": false,
           "heading": [1, 0.06, -0.007],
           "lod": 1,
-          "score": 1570.2
+          "score": 1274.5
         },
         {
           "id": 3,
@@ -115,7 +115,7 @@
           "fire": false,
           "heading": [0.978, 0.018, -0.211],
           "lod": 0,
-          "score": 1414.4
+          "score": 1178.7
         },
         {
           "id": 4,
@@ -139,7 +139,7 @@
       "positions": [
         {
           "id": 1,
-          "position": [0, 0.062, 2.199]
+          "position": [2.185, 0.062, 0.248]
         },
         {
           "id": 2,
@@ -172,9 +172,9 @@
           "targetId": 4,
           "thrust": 0.6,
           "fire": true,
-          "heading": [0.992, -0.008, -0.129],
+          "heading": [-0.992, -0.009, 0.124],
           "lod": 0,
-          "score": 1297.6
+          "score": 1087.7
         },
         {
           "id": 2,
@@ -184,7 +184,7 @@
           "fire": false,
           "heading": [1, 0.06, -0.007],
           "lod": 1,
-          "score": 1570.2
+          "score": 1274.5
         },
         {
           "id": 3,
@@ -194,7 +194,7 @@
           "fire": false,
           "heading": [0.978, 0.018, -0.211],
           "lod": 0,
-          "score": 1457.5
+          "score": 1214.6
         },
         {
           "id": 4,
@@ -218,7 +218,7 @@
       "positions": [
         {
           "id": 1,
-          "position": [1.388, 0.05, 2.019]
+          "position": [-0.196, 0.04, 0.545]
         },
         {
           "id": 2,
@@ -251,9 +251,9 @@
           "targetId": 4,
           "thrust": 0.6,
           "fire": true,
-          "heading": [0.992, -0.008, -0.129],
+          "heading": [-0.992, -0.009, 0.124],
           "lod": 0,
-          "score": 1141.1
+          "score": 979.4
         },
         {
           "id": 2,
@@ -263,7 +263,7 @@
           "fire": false,
           "heading": [1, 0.142, 0],
           "lod": 1,
-          "score": 1435
+          "score": 1161.8
         },
         {
           "id": 3,
@@ -273,7 +273,7 @@
           "fire": false,
           "heading": [0.978, 0.018, -0.211],
           "lod": 0,
-          "score": 1386.5
+          "score": 1155.4
         },
         {
           "id": 4,
@@ -297,7 +297,7 @@
       "positions": [
         {
           "id": 1,
-          "position": [3.768, 0.031, 1.709]
+          "position": [-2.578, 0.018, 0.842]
         },
         {
           "id": 2,
@@ -330,9 +330,9 @@
           "targetId": 4,
           "thrust": 0.6,
           "fire": true,
-          "heading": [0.992, -0.008, -0.129],
+          "heading": [-0.992, -0.009, 0.124],
           "lod": 0,
-          "score": 1098.7
+          "score": 966.1
         },
         {
           "id": 2,
@@ -342,7 +342,7 @@
           "fire": false,
           "heading": [1, 0.142, 0],
           "lod": 1,
-          "score": 1435
+          "score": 1161.8
         },
         {
           "id": 3,
@@ -352,33 +352,33 @@
           "fire": false,
           "heading": [0.978, 0.018, -0.211],
           "lod": 0,
-          "score": 1429.6
+          "score": 1191.3
         },
         {
           "id": 4,
           "intent": "Intercept",
           "targetId": 1,
           "thrust": 1,
-          "fire": true,
-          "heading": [-0.992, -0.061, 0.123],
+          "fire": false,
+          "heading": [-0.993, -0.061, 0.118],
           "lod": 0,
-          "score": 1017
+          "score": 840.5
         },
         {
           "id": 5,
-          "intent": "Attack",
+          "intent": "Kite",
           "targetId": 1,
-          "thrust": 0.35,
-          "fire": false,
-          "heading": [-0.97, -0.024, -0.243],
+          "thrust": 1,
+          "fire": true,
+          "heading": [0.971, -0.024, 0.239],
           "lod": 1,
-          "score": 888.6
+          "score": 756.5
         }
       ],
       "positions": [
         {
           "id": 1,
-          "position": [6.148, 0.011, 1.4]
+          "position": [-4.959, -0.004, 1.139]
         },
         {
           "id": 2,
@@ -408,8 +408,8 @@
       },
       "openingAggression": {
         "total": 17,
-        "aggressive": 12,
-        "ratio": 0.7058823529411765
+        "aggressive": 11,
+        "ratio": 0.6470588235294118
       },
       "inBand": {
         "overall": {
@@ -456,14 +456,14 @@
         "total": 3
       },
       "focusFire": {
-        "samples": 12,
-        "ratioAvg": 0.6388888888888888,
+        "samples": 11,
+        "ratioAvg": 0.6515151515151515,
         "ratioMax": 1
       },
       "headingAmplitude": {
         "samples": 11,
-        "avg": 0.06785120883919989,
-        "min": 0.00808372412875711,
+        "avg": 0.06799516288856698,
+        "min": 0.009086909217058365,
         "max": 0.18336702458940238
       },
       "ties": {
@@ -514,8 +514,9 @@
         "tick": 5,
         "time": 0.4,
         "counts": {
-          "Attack": 3,
-          "Intercept": 1
+          "Attack": 2,
+          "Intercept": 1,
+          "Kite": 1
         },
         "total": 4
       }
@@ -528,13 +529,13 @@
       },
       "corvette": {
         "buckets": [150, 300, 450, 600],
-        "counts": [0, 1, 0, 0, 0],
-        "total": 1
+        "counts": [0, 0, 0, 0, 0],
+        "total": 0
       },
       "frigate": {
         "buckets": [150, 300, 450, 600],
-        "counts": [0, 0, 0, 0, 0],
-        "total": 0
+        "counts": [0, 0, 0, 1, 0],
+        "total": 1
       },
       "destroyer": {
         "buckets": [150, 300, 450, 600],
@@ -555,13 +556,13 @@
       },
       "corvette": {
         "buckets": [50, 100, 150, 200, 300],
-        "counts": [1, 0, 0, 0, 0, 0],
-        "total": 1
+        "counts": [0, 0, 0, 0, 0, 0],
+        "total": 0
       },
       "frigate": {
         "buckets": [50, 100, 150, 200, 300],
-        "counts": [0, 0, 0, 0, 0, 0],
-        "total": 0
+        "counts": [1, 0, 0, 0, 0, 0],
+        "total": 1
       },
       "destroyer": {
         "buckets": [50, 100, 150, 200, 300],

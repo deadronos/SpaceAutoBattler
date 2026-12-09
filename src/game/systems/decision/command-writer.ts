@@ -5,7 +5,7 @@ import type {
   GameState,
   ShipEntity,
 } from '../../../types/index.js';
-import { AI_CONFIG, getEffectiveAIConfig } from '../../config.js';
+import { getEffectiveAIConfig } from '../../config.js';
 import {
   computeAttackCommand,
   computeInterceptCommand,
@@ -129,16 +129,12 @@ export function writeCommand(
   // Enforce vertical clamp on the final heading after smoothing. Use the
   // centralized computeVerticalClamp utility so logic is consistent with the
   // perturbation implementation.
-  if (AI_CONFIG.verticalEnabled) {
+  if (getEffectiveAIConfig().verticalEnabled) {
     const clamp = computeVerticalClamp(state, ship, profile, ai, target);
     heading.y = Math.max(-clamp, Math.min(clamp, heading.y));
-  }
 
-  if (
-    AI_CONFIG.verticalEnabled &&
-    Math.abs(heading.y) > 1e-6 &&
-    state.blackboard.verticalDispersion
-  ) {
-    state.blackboard.verticalDispersion.headingYSamples.push(heading.y);
+    if (Math.abs(heading.y) > 1e-6 && state.blackboard.verticalDispersion) {
+      state.blackboard.verticalDispersion.headingYSamples.push(heading.y);
+    }
   }
 }

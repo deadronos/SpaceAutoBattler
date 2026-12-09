@@ -145,16 +145,16 @@ function setVisibility(state: GameState, visible: VisibilitySpec): void {
 }
 
 /** Runs the legacy double-loop path (grid not populated → `null`). */
-function nearestViaFallback(ships: ShipEntity[], visible: VisibilitySpec): Map<number, number> {
+function refreshViaFallback(ships: ShipEntity[], visible: VisibilitySpec): GameState {
   const state = makeState(ships);
   setVisibility(state, visible);
   expect(getSensorBroadphaseGrid(state)).toBeNull();
   refreshBlackboard(state, ships);
-  return new Map(state.blackboard.nearestEnemy);
+  return state;
 }
 
 /** Runs the broad-phase grid path (populated exactly as `manager.ts` does). */
-function nearestViaGrid(ships: ShipEntity[], visible: VisibilitySpec): Map<number, number> {
+function refreshViaGrid(ships: ShipEntity[], visible: VisibilitySpec): GameState {
   const state = makeState(ships);
   updateSensorSystem(state, ships);
   // `updateSensorSystem` rewrites `visibleEnemies`; pin the desired filter so the
@@ -162,7 +162,15 @@ function nearestViaGrid(ships: ShipEntity[], visible: VisibilitySpec): Map<numbe
   setVisibility(state, visible);
   expect(getSensorBroadphaseGrid(state)).not.toBeNull();
   refreshBlackboard(state, ships);
-  return new Map(state.blackboard.nearestEnemy);
+  return state;
+}
+
+function nearestViaFallback(ships: ShipEntity[], visible: VisibilitySpec): Map<number, number> {
+  return new Map(refreshViaFallback(ships, visible).blackboard.nearestEnemy);
+}
+
+function nearestViaGrid(ships: ShipEntity[], visible: VisibilitySpec): Map<number, number> {
+  return new Map(refreshViaGrid(ships, visible).blackboard.nearestEnemy);
 }
 
 function comparePaths(
@@ -179,6 +187,16 @@ function comparePaths(
   return { fallback, grid };
 }
 
+/** Visibility spec that marks every ship as visible to the opposing team. */
+function allEnemiesVisible(specs: ShipSpec[]): VisibilitySpec {
+  const visible: VisibilitySpec = { blue: [], red: [] };
+  for (const spec of specs) {
+    const enemyTeam: Team = spec.team === 'blue' ? 'red' : 'blue';
+    visible[enemyTeam]!.push(spec.id);
+  }
+  return visible;
+}
+
 describe('nearest-enemy via sensor broad-phase grid', () => {
   it('matches the fallback for exact-distance ties (earliest ships index wins)', () => {
     const specs: ShipSpec[] = [
@@ -186,7 +204,7 @@ describe('nearest-enemy via sensor broad-phase grid', () => {
       { id: 20, team: 'red', pos: [100, 0, 0] },
       { id: 21, team: 'red', pos: [-100, 0, 0] },
     ];
-    const { fallback, grid } = comparePaths(specs);
+    const { fallback, grid } = comparePaths(specs, allEnemiesVisible(specs));
     expect(fallback.get(10)).toBe(20);
     expect(grid.get(10)).toBe(20);
   });
@@ -200,12 +218,12 @@ describe('nearest-enemy via sensor broad-phase grid', () => {
     // id 30 sits in cell 0 (ring 0); id 25 in cell -1 (ring 1). Equal distSq,
     // so the earliest ships index (id 30, despite the larger id) must win on
     // both paths — proving the tie-break is positional, not id-based.
-    const { fallback, grid } = comparePaths(specs);
+    const { fallback, grid } = comparePaths(specs, allEnemiesVisible(specs));
     expect(fallback.get(10)).toBe(30);
     expect(grid.get(10)).toBe(30);
   });
 
-  it('matches with empty visibleEnemies (no visibility filter)', () => {
+  it('excludes every enemy when visibleEnemies is empty (no omniscient fallback)', () => {
     const specs: ShipSpec[] = [
       { id: 10, team: 'blue', pos: [0, 0, 0] },
       { id: 11, team: 'blue', pos: [40, 0, 0] },
@@ -214,8 +232,8 @@ describe('nearest-enemy via sensor broad-phase grid', () => {
       { id: 22, team: 'red', pos: [260, 30, -10] },
     ];
     const { fallback, grid } = comparePaths(specs);
-    expect(fallback.get(10)).toBe(21);
-    expect(grid.get(10)).toBe(21);
+    expect(fallback.size).toBe(0);
+    expect(grid.size).toBe(0);
   });
 
   it('matches with populated visibleEnemies (visibility filter applied)', () => {
@@ -261,7 +279,7 @@ describe('nearest-enemy via sensor broad-phase grid', () => {
       const z = ((i * 211) % 800) - 400;
       specs.push({ id: id++, team, pos: [x, y, z] });
     }
-    comparePaths(specs);
+    comparePaths(specs, allEnemiesVisible(specs));
   });
 
   it('produces an empty map when no enemies exist', () => {
@@ -272,6 +290,37 @@ describe('nearest-enemy via sensor broad-phase grid', () => {
     const { fallback, grid } = comparePaths(specs);
     expect(fallback.size).toBe(0);
     expect(grid.size).toBe(0);
+  });
+});
+
+describe('visibility filtering is not all-or-nothing', () => {
+  const specs: ShipSpec[] = [
+    { id: 10, team: 'blue', pos: [0, 0, 0] },
+    { id: 20, team: 'red', pos: [80, 0, 0] },
+    { id: 21, team: 'red', pos: [300, 0, 0] },
+  ];
+  const ships = (): ShipEntity[] => specs.map(makeShip);
+
+  it('with zero visible contacts, unseen enemies populate neither nearest-enemy nor team priority', () => {
+    for (const state of [refreshViaFallback(ships(), {}), refreshViaGrid(ships(), {})]) {
+      expect(state.blackboard.nearestEnemy.size).toBe(0);
+      expect(state.blackboard.teamPriority.blue).toEqual([]);
+      expect(state.blackboard.teamPriority.red).toEqual([]);
+      expect(state.blackboard.priorityIndex.blue.size).toBe(0);
+      expect(state.blackboard.priorityIndex.red.size).toBe(0);
+    }
+  });
+
+  it('with one visible contact, only that contact is considered', () => {
+    for (const state of [
+      refreshViaFallback(ships(), { blue: [21] }),
+      refreshViaGrid(ships(), { blue: [21] }),
+    ]) {
+      expect(state.blackboard.nearestEnemy.get(10)).toBe(21);
+      expect(state.blackboard.teamPriority.blue.map((entry) => entry.id)).toEqual([21]);
+      expect(state.blackboard.priorityIndex.blue.get(21)).toBe(0);
+      expect(state.blackboard.priorityIndex.blue.has(20)).toBe(false);
+    }
   });
 });
 

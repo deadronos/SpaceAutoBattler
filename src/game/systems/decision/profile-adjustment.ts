@@ -1,5 +1,6 @@
 import type { GameState, ShipEntity, BehaviorProfile } from '../../../types/index.js';
 import { applyDoctrineToProfile } from '../../aiDoctrine.js';
+import { getEffectiveAIConfig } from '../../config.js';
 import { adjustBehaviorProfileRange, isLegacyRangePolicy } from '../../utils/rangePolicy.js';
 
 /**
@@ -15,7 +16,10 @@ export function getEffectiveProfile(
   ship: ShipEntity,
   baseProfile: BehaviorProfile,
 ): BehaviorProfile {
-  if (!isLegacyRangePolicy()) {
+  // `rangePolicy` is runtime-overridable from the UI, so resolve it through the
+  // effective config instead of the static defaults baked into AI_CONFIG.
+  const effectiveAiConfig = getEffectiveAIConfig();
+  if (!isLegacyRangePolicy(effectiveAiConfig)) {
     return applyDoctrineToProfile(state, ship, baseProfile);
   }
 
@@ -23,6 +27,7 @@ export function getEffectiveProfile(
     baseProfile.desiredRange,
     baseProfile.style,
     ship.ship.hull,
+    effectiveAiConfig,
   );
 
   if (desiredRange === baseProfile.desiredRange) {
