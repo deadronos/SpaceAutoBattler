@@ -6,6 +6,7 @@ import * as GameContext from '../../src/app/context';
 import * as UiStore from '../../src/app/uiStore';
 import * as ArchetypeHooks from '../../src/hooks/useArchetypeEntities';
 import * as WorkerMatchHook from '../../src/hooks/useWorkerMatch';
+import * as WorkerShipCountsHook from '../../src/hooks/useWorkerShipCounts';
 
 vi.mock('../../src/app/context', () => ({
   useOptionalGameState: vi.fn(),
@@ -13,6 +14,10 @@ vi.mock('../../src/app/context', () => ({
 
 vi.mock('../../src/hooks/useWorkerMatch', () => ({
   useWorkerMatch: vi.fn(() => null),
+}));
+
+vi.mock('../../src/hooks/useWorkerShipCounts', () => ({
+  useWorkerShipCounts: vi.fn(() => null),
 }));
 
 vi.mock('../../src/app/uiStore', () => ({
@@ -60,6 +65,7 @@ describe('Hud', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     (WorkerMatchHook.useWorkerMatch as any).mockReturnValue(null);
+    (WorkerShipCountsHook.useWorkerShipCounts as any).mockReturnValue(null);
     mockUiState = {
       hudHealthBarsEnabled: true,
       selectedShipId: null,
@@ -178,6 +184,57 @@ describe('Hud', () => {
     render(<Hud />);
 
     expect(screen.getByText('0 ships · Alliance victory')).toBeTruthy();
+  });
+
+  it('renders worker ship counts in the subtitle and team cards in worker-only mode', () => {
+    // The render-only state has no ships; fleet strength must come from the worker.
+    (GameContext.useOptionalGameState as any).mockReturnValue({
+      queries: {
+        ships: {},
+      },
+      match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
+    });
+    (ArchetypeHooks.useArchetypeEntities as any).mockReturnValue([]);
+    (WorkerShipCountsHook.useWorkerShipCounts as any).mockReturnValue({
+      blue: 3,
+      red: 2,
+      total: 5,
+    });
+
+    const { container } = render(<Hud />);
+
+    expect(screen.getByText('5 ships · Battle active')).toBeTruthy();
+    expect(container.querySelector('.team-card--blue')?.textContent).toContain('Fleet strength: 3');
+    expect(container.querySelector('.team-card--red')?.textContent).toContain('Fleet strength: 2');
+    // Hull integrity still comes from the render-only state (snapshots carry no hp data).
+    expect(container.querySelector('.team-card--blue')?.textContent).toContain(
+      'Total hull integrity: 0',
+    );
+  });
+
+  it('combines worker ship counts with the worker match result', () => {
+    (GameContext.useOptionalGameState as any).mockReturnValue({
+      queries: {
+        ships: {},
+      },
+      match: { phase: 'active', winner: null, endedAtTick: null, hasCombatants: false },
+    });
+    (ArchetypeHooks.useArchetypeEntities as any).mockReturnValue([]);
+    (WorkerShipCountsHook.useWorkerShipCounts as any).mockReturnValue({
+      blue: 3,
+      red: 0,
+      total: 3,
+    });
+    (WorkerMatchHook.useWorkerMatch as any).mockReturnValue({
+      phase: 'ended',
+      winner: 'blue',
+      endedAtTick: 12,
+      hasCombatants: true,
+    });
+
+    render(<Hud />);
+
+    expect(screen.getByText('3 ships · Alliance victory')).toBeTruthy();
   });
 
   it('renders inline Follow/Unfollow and Clear actions for the selected ship', () => {

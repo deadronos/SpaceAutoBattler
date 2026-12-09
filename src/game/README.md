@@ -24,15 +24,15 @@ The heart of the game engine. Contains game state management, AI systems, physic
 
 ## Game Logic
 
-| File                    | Purpose                                                                            |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| **progression.ts**      | Ship progression, leveling, and experience system                                  |
-| **metrics.ts**          | Tracking game metrics and statistics                                               |
-| **safeSnapshot.ts**     | Utilities for safely serializing game state                                        |
-| **validation.ts**       | Game state validation and integrity checks                                         |
-| **simulationQueue.ts**  | Queues and schedules AI simulation work                                            |
-| **matchState.ts**       | Default match lifecycle state factory                                              |
-| **SimulationBridge.ts** | Worker bridge: streams transform + match snapshots and exposes match subscriptions |
+| File                    | Purpose                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| **progression.ts**      | Ship progression, leveling, and experience system                                             |
+| **metrics.ts**          | Tracking game metrics and statistics                                                          |
+| **safeSnapshot.ts**     | Utilities for safely serializing game state                                                   |
+| **validation.ts**       | Game state validation and integrity checks                                                    |
+| **simulationQueue.ts**  | Queues and schedules AI simulation work                                                       |
+| **matchState.ts**       | Default match lifecycle state factory                                                         |
+| **SimulationBridge.ts** | Worker bridge: streams transform + match snapshots and exposes match/ship-count subscriptions |
 
 ## Subdirectories
 
