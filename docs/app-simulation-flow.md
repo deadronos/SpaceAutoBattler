@@ -34,7 +34,7 @@ This document explains how the Space Auto Battler application boots, how the det
 2. Accumulates elapsed time according to the configured fixed step and maximum sub-steps.
 3. Calls `updateGame` once per step until the accumulator is drained, also updating interpolation alpha for renderer lerps.
 
-When worker simulation is active in “render worker ships only” mode, `BattlefieldSystems` skips the main-thread simulation tick and only renders the latest worker-provided snapshot.
+When worker simulation is active in “render worker ships only” mode, `BattlefieldSystems` skips the main-thread simulation tick and only renders the latest worker-provided snapshot. Because the local `GameState` is render-only in that mode, each worker snapshot also carries the worker's match lifecycle (`phase`, `winner`, `endedAtTick`, `hasCombatants`); the HUD reads it through the `SimulationBridge` subscription in `useWorkerMatch` to show victory/defeat/draw like main-thread mode.
 
 This arrangement lets rendering tick at monitor refresh rates while simulation advances deterministically at 20 Hz (or faster when sped up).
 
