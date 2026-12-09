@@ -21,7 +21,7 @@ This document outlines the design assumptions and decisions made during the impl
 **Assumption**: Stat bonuses should be meaningful but capped to prevent game-breaking scenarios.
 
 - **Rationale**: Maintains balance while providing clear progression benefits
-- **Implementation**: Most stats cap at +50% (level 10), fire rate caps at +15% (level 8) for performance
+- **Implementation**: Most stats cap at +50% (level 10), fire rate caps at +15% (level 8) for performance. `fireRate` is stored as a cooldown in seconds, so the fire-rate bonus divides the cooldown (higher levels fire faster) instead of lengthening it. Damage and fire-rate bonuses are also propagated to the ship's turret entities, since turrets carry their own copies of those stats.
 
 ### 2. Captain System
 

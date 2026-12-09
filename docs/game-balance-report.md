@@ -1,6 +1,6 @@
 # Game Balance Report (current)
 
-Date: 2026-10-13
+Date: 2026-10-13 (progression sections updated 2026-12-09 after issue #748)
 
 This is the canonical, code-grounded balance snapshot for SpaceAutoBattler. It
 supersedes the versioned reports in `docs/gamebalance-report-*.md`, which were
@@ -151,41 +151,27 @@ From `LEVEL_BONUSES` in `src/config/progression.ts:31-38`:
 - `hull`: `+5%`/level, cap `+50%`; `shield`: `+5%`/level, cap `+50%`;
   `shieldRegen`: `+4%`/level, cap `+40%`.
 
+`fireRate` is a cooldown in seconds, so the fire-rate bonus is applied as a
+cooldown _reduction_ (`applyCooldownBonus`, `src/game/progression/leveling.ts`):
+higher levels fire faster.
+
 XP curve from `XP_CONFIG` (`src/config/progression.ts:16-25`):
 `damageXpMultiplier 0.5`, `killXpMultiplier 0.5`, `baseXp 100`,
 `xpExponent 1.8`; XP for a level is `floor(100 * (level - 1)^1.8)`.
 
-### Combined max-level DPS amplification (measured, with a caveat)
+### Combined max-level DPS amplification
 
-This is the one place where the **intent in the config comments** and the
-**behaviour in code** diverge, so both are stated explicitly:
+- **Primary weapons**: damage `×1.30` and fire rate `×1.15` (cooldown divided
+  by `1.15`) → primary DPS `×1.495` (**~+50%**).
+- **Turrets scale with the ship.** `applyLevelUpBonuses` now applies the same
+  damage and fire-rate bonuses to each ship-owned `TurretEntity`'s `damage`,
+  `fireRate`, and current `cooldown` (`src/game/progression/leveling.ts`), so
+  turret DPS also multiplies by `×1.495`.
+- Whole-hull raw DPS therefore multiplies by `×1.495` for every hull at max
+  level, before damage-type and accuracy effects.
 
-- **Nominal (config-comment reading)**: damage `×1.30` and fire rate `×1.15` →
-  primary DPS `×1.495` (**~+50%**). This is the figure the older reports quoted.
-- **Code-observed**: `applyLevelUpBonuses` applies the fire-rate bonus
-  multiplicatively to `ship.fireRate` via `applyStatBonus`
-  (`src/game/progression/leveling.ts:93`). Because `ship.fireRate` is a
-  **cooldown** (`src/game/systems/shipControl/weapons.ts:41`), multiplying it by
-  `1.15` **lengthens** the primary cooldown. So the primary-weapon DPS multiplier
-  is `1.30 / 1.15 ≈ ×1.130` (**+13.0%**), not `×1.495`.
-- **Turrets do not scale with level at all.** `applyLevelUpBonuses` only mutates
-  the ship's own `damage`, `fireRate`, `maxHp`, `maxShield`, `shieldRegen`, and
-  subsystem `repairRate`; turret specs are copied once at spawn
-  (`src/game/turretFactory.ts:41-58`) and never re-scaled.
-
-Because turret DPS dominates each hull's raw output, the whole-hull raw-DPS
-multiplier at max level is far below the nominal ~+50%:
-
-| Hull      | Primary ×1.130 | Turrets (unchanged) | Total raw DPS multiplier |
-| --------- | -------------- | ------------------- | ------------------------ |
-| Fighter   | 8.89 → 10.05   | 11.89               | ×1.056                   |
-| Corvette  | 10.00 → 11.30  | 37.35               | ×1.028                   |
-| Frigate   | 10.67 → 12.06  | 48.70               | ×1.023                   |
-| Destroyer | 16.67 → 18.84  | 86.80               | ×1.021                   |
-| Carrier   | 12.73 → 14.39  | 53.51               | ×1.025                   |
-
-Durability does scale as advertised at max level: `maxHp ×1.50`,
-`maxShield ×1.50`, `shieldRegen ×1.40`.
+Durability scales similarly at max level: `maxHp ×1.50`, `maxShield ×1.50`,
+`shieldRegen ×1.40`.
 
 ## Findings & levers (ranked)
 
@@ -271,21 +257,20 @@ for a separate, human-approved balance pass.
 - **Lever**: reduce `aggression` (0.9 → 0.75–0.8) or raise `patience`
   (0.3 → 0.4–0.45); validate with the harness before shipping.
 
-### 6. Progression amplification (low, but see caveat)
+### 6. Progression amplification (monitor)
 
 - **Source**: `LEVEL_BONUSES` (`src/config/progression.ts:31-38`);
-  `applyLevelUpBonuses` (`src/game/progression/leveling.ts:59-106`).
-- **Observed**: max-level bonuses are `damage +30%`, `fireRate +15%`,
-  `hull/shield +50%`, `shieldRegen +40%`. In code the `fireRate` bonus lengthens
-  the primary cooldown, so primary DPS rises only `×1.130`; turrets do not scale
-  at all, so whole-hull raw DPS rises only `×1.02–1.06` (see the table above).
-- **Risk**: because the advertised ~+50% DPS amplification does **not** actually
-  occur, the balance risk is lower than older reports claimed. The real risk is
-  the opposite: a level-10 ship gains ~+50% durability but almost no offensive
-  scaling, which can make high-level fights slower and grindier.
-- **Lever**: this is a design decision, not a simple number. If offensive
-  scaling is intended, either fix the `fireRate` bonus to divide the cooldown
-  (rather than multiply it) or move the scaling onto turret specs.
+  `applyLevelUpBonuses` (`src/game/progression/leveling.ts`).
+- **Observed**: max-level bonuses are `damage +30%`, `fireRate +15%`
+  (a cooldown reduction, i.e. +15% rate of fire), `hull/shield +50%`,
+  `shieldRegen +40%`. Both primary weapons and turrets receive the damage and
+  fire-rate bonuses, so whole-hull raw DPS multiplies by `×1.495` while
+  durability rises ~`×1.50`.
+- **Risk**: offensive and defensive scaling now both land near +50%, so
+  high-level ships are meaningfully stronger than base hulls; mixed-level
+  fights can snowball toward the higher-level fleet.
+- **Lever**: if this proves too strong, lower the caps in `LEVEL_BONUSES` or
+  restrict bonuses to durability; if it feels too weak, raise the caps.
 
 ## Drift vs `docs/gamebalance-report-v2.0.5g.md`
 
