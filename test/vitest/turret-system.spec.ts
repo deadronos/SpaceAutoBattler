@@ -84,6 +84,49 @@ describe('updateTurrets system', () => {
     expect(calledOpts.targetId).toBe(enemyShip.id);
   });
 
+  it('leads a moving target when firing a non-beam turret', () => {
+    const friendlyShip = createTestShip(1, 'blue', new Vector3(0, 0, 0));
+    friendlyShip.transform.rotation = new Quaternion();
+    (state.queries.ships.entities as any[]).push(friendlyShip);
+
+    const turretEntity: TurretEntity = {
+      id: 100,
+      rigidBody: { setNextKinematicTranslation: () => {} } as any,
+      collider: {} as any,
+      transform: {
+        position: new Vector3(0, 0, 0),
+        rotation: new Quaternion(),
+        scale: 1,
+      },
+      turret: {
+        parent: friendlyShip,
+        offset: new Vector3(0, 0, 0),
+        damage: 10,
+        fireRate: 1,
+        projectileSpeed: 100,
+        range: 500,
+        cooldown: 0,
+        priority: 'any',
+      },
+    };
+    (state.queries.turrets.entities as any[]).push(turretEntity);
+
+    const enemyShip = createTestShip(2, 'red', new Vector3(0, 0, 100));
+    enemyShip.transform.rotation = new Quaternion();
+    enemyShip.ship.velocity.set(50, 0, 0);
+    state.shipById.set(enemyShip.id, enemyShip);
+    (state.queries.ships.entities as any[]).push(enemyShip);
+
+    updateTurrets(state, 0.1);
+
+    const calls = (fireProjectile as any).mock.calls;
+    expect(calls.length).toBe(1);
+    const calledDir = calls[0][2] as Vector3;
+    // A direct shot would be (0, 0, 1); lead must add a positive X component.
+    expect(calledDir.x).toBeGreaterThan(0.3);
+    expect(calledDir.z).toBeGreaterThan(0.8);
+  });
+
   it('respects turret range', () => {
     const friendlyShip = createTestShip(1, 'blue', new Vector3(0, 0, 0));
     friendlyShip.transform.rotation = new Quaternion();
