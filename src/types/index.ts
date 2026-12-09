@@ -110,6 +110,7 @@ export type {
   MatchPhase,
   MatchWinner,
   MatchState,
+  ShipCounts,
   MatchConfig,
   HudUiFlags,
   GameState,

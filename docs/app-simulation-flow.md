@@ -34,7 +34,7 @@ This document explains how the Space Auto Battler application boots, how the det
 2. Accumulates elapsed time according to the configured fixed step and maximum sub-steps.
 3. Calls `updateGame` once per step until the accumulator is drained, also updating interpolation alpha for renderer lerps.
 
-When worker simulation is active in “render worker ships only” mode, `BattlefieldSystems` skips the main-thread simulation tick and only renders the latest worker-provided snapshot. Because the local `GameState` is render-only in that mode, each worker snapshot also carries the worker's match lifecycle (`phase`, `winner`, `endedAtTick`, `hasCombatants`); the HUD reads it through the `SimulationBridge` subscription in `useWorkerMatch` to show victory/defeat/draw like main-thread mode.
+When worker simulation is active in “render worker ships only” mode, `BattlefieldSystems` skips the main-thread simulation tick and only renders the latest worker-provided snapshot. Because the local `GameState` is render-only in that mode, each worker snapshot also carries the worker's match lifecycle (`phase`, `winner`, `endedAtTick`, `hasCombatants`); the HUD reads it through the `SimulationBridge` subscription in `useWorkerMatch` to show victory/defeat/draw like main-thread mode. Snapshots also list created/destroyed ships, which the bridge tallies per team and `useWorkerShipCounts` exposes to the HUD for fleet strength.
 
 This arrangement lets rendering tick at monitor refresh rates while simulation advances deterministically at 20 Hz (or faster when sped up).
 
@@ -55,7 +55,7 @@ The helper also exposes AI scoring hooks for testing, which is useful when valid
 
 `Battlefield` mounts the Three.js canvas, installs post-processing when enabled, and renders the various instanced layers (ships, turrets, projectiles, explosions, particle trails). It also mounts `BattlefieldSystems` so the simulation keeps stepping alongside rendering. A loading overlay appears until `GameState` is ready.
 
-HUD overlays pull entity data through ECS archetypes: `Hud` summarizes fleet strength and health while exposing settings/debug drawers controlled through the shared UI store.
+HUD overlays pull entity data through ECS archetypes: `Hud` summarizes fleet strength and health while exposing settings/debug drawers controlled through the shared UI store. In worker-only mode it takes fleet strength from the worker snapshot counts instead, since the render-only state owns no ships.
 
 ## 5. UI State & Controls
 
@@ -70,7 +70,7 @@ The Zustand `useUiStore` centralizes all operator toggles (pause, speed, post-pr
 3. **Adjust simulation speed** – I change the speed dropdown to scale time; the UI store clamps the value and `BattlefieldSystems` multiplies frame delta accordingly before stepping the simulation.
 4. **Reset the battle** – I click Reset to queue a post-physics reset, which clears entities, metrics, match state, and re-spawns the default formations (with full carrier hangar reserves) safely after the current tick. The same reset path is used by the opt-in auto-rematch.
 5. **Introduce reinforcements** – Using the `+ Red` or `+ Blue` buttons spawns an additional ship with deterministic jitter around the team’s anchor zone.
-6. **Monitor fleet health and status** – The HUD reads ECS archetypes to summarize per-team counts and hull integrity, optionally replacing world-space health bars when they are disabled.
+6. **Monitor fleet health and status** – The HUD reads ECS archetypes to summarize per-team counts and hull integrity, optionally replacing world-space health bars when they are disabled. In worker-only mode per-team ship counts come from the worker snapshot stream.
 7. **Toggle visual/debug overlays** – Settings drawers interact with the UI store, which mirrors health overlay toggles back to `GameState` for systems that rely on those flags.
 
 ## 7. Extending the Flow

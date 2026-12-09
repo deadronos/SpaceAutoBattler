@@ -14,7 +14,7 @@ import {
 } from '../worker/transformsLayout.js';
 import { reportLifecycleError } from '../utils/errorReporting.js';
 import { sampleShipMotion } from './workerSnapshotSampler.js';
-import type { MatchState } from '../types/index.js';
+import type { MatchState, ShipCounts } from '../types/index.js';
 
 export {
   shouldDebugWorkerSimulation,
@@ -40,6 +40,8 @@ export class SimulationBridge {
   private latestShipCount: number | null = null;
   private latestMatch: MatchState | null = null;
   private readonly matchListeners = new Set<() => void>();
+  private shipCounts: ShipCounts = { blue: 0, red: 0, total: 0 };
+  private readonly shipCountListeners = new Set<() => void>();
   private lastError: { message: string; stack?: string } | null = null;
   private slotByShipId = new Map<number, number>();
   private metaByShipId = new Map<number, { team: 'blue' | 'red' }>();
@@ -147,6 +149,8 @@ export class SimulationBridge {
           this.slotByShipId.delete(destroyedId);
           this.metaByShipId.delete(destroyedId);
         }
+
+        this.recomputeShipCounts();
 
         if (message.buffer) {
           // Consumers re-read `getLatestViews()` every frame, so the previous snapshot buffer is
@@ -272,6 +276,22 @@ export class SimulationBridge {
     };
   }
 
+  /**
+   * Latest per-team ship counts reported by the worker. The reference only
+   * changes when a tally changes, so it is safe for `useSyncExternalStore`.
+   */
+  getShipCounts(): ShipCounts {
+    return this.shipCounts;
+  }
+
+  /** Subscribe to per-team ship-count changes. Returns an unsubscribe function. */
+  subscribeShips(listener: () => void): () => void {
+    this.shipCountListeners.add(listener);
+    return () => {
+      this.shipCountListeners.delete(listener);
+    };
+  }
+
   /** Borrow the latest views for synchronous use. The next snapshot can recycle them. */
   getLatestViews(): ReturnType<typeof createTransformSoAViews> | null {
     return this.latestSharedPage?.views ?? this.latestTransferViews;
@@ -312,6 +332,7 @@ export class SimulationBridge {
 
   dispose(): void {
     this.matchListeners.clear();
+    this.shipCountListeners.clear();
     try {
       this.post({ type: 'shutdown' });
     } catch (error) {
@@ -340,6 +361,21 @@ export class SimulationBridge {
       hasCombatants: next.hasCombatants,
     };
     for (const listener of this.matchListeners) listener();
+  }
+
+  private recomputeShipCounts(): void {
+    let blue = 0;
+    let red = 0;
+    for (const meta of this.metaByShipId.values()) {
+      if (meta.team === 'blue') blue += 1;
+      else red += 1;
+    }
+
+    const previous = this.shipCounts;
+    if (previous.blue === blue && previous.red === red) return;
+
+    this.shipCounts = { blue, red, total: blue + red };
+    for (const listener of this.shipCountListeners) listener();
   }
 
   private post(message: MainToWorkerMessage, transfer: Transferable[] = []): void {

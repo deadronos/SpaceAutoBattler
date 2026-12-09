@@ -13,6 +13,7 @@ import { formatPercentRounded } from '../utils/format.js';
 import { clamp } from '../utils/math.js';
 import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
 import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
+import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
 
 interface TeamSummary {
   team: 'blue' | 'red';
@@ -34,7 +35,12 @@ export function Hud(): React.ReactElement {
   // usage which can trigger React hook invariant errors.
   const ships = useArchetypeEntities<ShipEntity>(state ? state.queries.ships : null);
 
-  const [blue, red] = useMemo(() => summarize(ships), [ships]);
+  const [baseBlue, baseRed] = useMemo(() => summarize(ships), [ships]);
+  // In worker-only mode the render-only state owns no ships; use the worker's
+  // per-team tallies for fleet strength while keeping local hull totals.
+  const workerShipCounts = useWorkerShipCounts();
+  const blue = workerShipCounts ? { ...baseBlue, ships: workerShipCounts.blue } : baseBlue;
+  const red = workerShipCounts ? { ...baseRed, ships: workerShipCounts.red } : baseRed;
   const hudHealthBarsEnabled = useUiStore((s) => s.hudHealthBarsEnabled);
   const selectedShipId = useUiStore((s) => s.selectedShipId);
   const cameraFollowEnabled = useUiStore((s) => s.cameraFollowEnabled);

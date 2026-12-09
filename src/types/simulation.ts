@@ -137,6 +137,21 @@ export interface MatchState {
 }
 
 /**
+ * Per-team ship tallies derived from simulation snapshots.
+ *
+ * In worker-only mode the main thread owns a render-only `GameState` with no
+ * ships, so the HUD reads these counts from the worker bridge instead.
+ */
+export interface ShipCounts {
+  /** Living ships on the Alliance (blue) team. */
+  blue: number;
+  /** Living ships on the Reavers (red) team. */
+  red: number;
+  /** Sum of `blue` and `red`. */
+  total: number;
+}
+
+/**
  * Tunables for match-end and rematch behaviour.
  */
 export interface MatchConfig {
