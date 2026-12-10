@@ -7,6 +7,7 @@ import type {
 } from '../../../types/index.js';
 import { getEffectiveAIConfig } from '../../config.js';
 import {
+  computeAdvanceCommand,
   computeAttackCommand,
   computeInterceptCommand,
   computeRepositionCommand,
@@ -89,6 +90,9 @@ export function writeCommand(
       break;
     case 'Reposition':
       result = computeRepositionCommand(state, ship, profile, target, heading);
+      break;
+    case 'Advance':
+      result = computeAdvanceCommand(state, ship, heading);
       break;
     case 'Regroup':
       result = computeRegroupCommand(state, ship, profile, heading);

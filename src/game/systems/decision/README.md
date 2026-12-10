@@ -23,6 +23,7 @@ The decision system generates various intents:
 - **Combat Intents** - Attack, pursue, retreat
 - **Formation Intents** - Maintain formation, spread out
 - **Tactical Intents** - Flanking, positioning
+- **Seek Intents** - `Advance` closes on the last known enemy centroid (or the map centre when no contact was ever recorded) while a team has no sensor contact
 - **Evasion Intents** - Dodge incoming fire
 - **Vertical Maneuvers** - Three-dimensional movement tactics
 

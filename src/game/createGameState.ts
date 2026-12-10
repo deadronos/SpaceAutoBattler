@@ -169,6 +169,10 @@ export async function createGameState(options: CreateGameStateOptions = {}): Pro
         blue: new Map(),
         red: new Map(),
       },
+      lastKnownEnemyPosition: {
+        blue: new Vector3(),
+        red: new Vector3(),
+      },
       teamCounts: {
         blue: 0,
         red: 0,

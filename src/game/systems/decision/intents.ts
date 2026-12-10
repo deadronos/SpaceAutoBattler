@@ -10,9 +10,14 @@ export {
   tieBreak,
 } from './intent-utils.js';
 export { scoreAttackIntent, scoreKiteIntent, scoreFleeIntent } from './combat-intents.js';
-export { scoreInterceptIntent, scoreRepositionIntent } from './tactical-intents.js';
+export {
+  scoreAdvanceIntent,
+  scoreInterceptIntent,
+  scoreRepositionIntent,
+} from './tactical-intents.js';
 export { scoreRegroupIntent, scoreEscortIntent } from './formation-intents.js';
 export {
+  computeAdvanceCommand,
   computeAttackCommand,
   computeInterceptCommand,
   computeRepositionCommand,

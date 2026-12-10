@@ -84,6 +84,50 @@ export function scoreInterceptIntent(
 }
 
 /**
+ * Scores the 'Advance' intent.
+ *
+ * Advance is the no-contact fallback: while the team has no enemy contact it
+ * drives the ship toward the last known enemy position (or the map centre when
+ * no contact has ever been recorded) so fleets close on each other instead of
+ * orbiting their own centroid forever. It deliberately returns 0 whenever a
+ * contact exists so normal combat/formation intents keep priority.
+ *
+ * @param {GameState} state - The game state.
+ * @param {ShipEntity} ship - The AI ship.
+ * @param {BehaviorProfile} profile - The behavior profile.
+ * @param {TeamPosture} posture - The team's posture.
+ * @param {AITraits} traits - The AI's traits.
+ * @returns {number} The calculated score.
+ */
+export function scoreAdvanceIntent(
+  state: GameState,
+  ship: ShipEntity,
+  profile: BehaviorProfile,
+  posture: TeamPosture,
+  traits: AITraits,
+): number {
+  // The first decision tick fires before the throttled sensor sweep, so no
+  // contact data exists yet. Wait for at least one sweep before seeking.
+  if (!state.sensors || state.sensors.lastUpdateTick < 0) return 0;
+
+  const team = ship.ship.team;
+  const hasContact = (state.blackboard.visibleEnemies?.[team]?.size ?? 0) > 0;
+  if (hasContact) return 0;
+
+  const lastKnown = state.blackboard.lastKnownEnemyPosition?.[team];
+  const distance = lastKnown
+    ? ship.transform.position.distanceTo(lastKnown)
+    : ship.transform.position.length();
+  const aggression = getEffectiveAggression(profile, traits);
+  const patience = getEffectivePatience(profile, traits);
+  let score = 1000 + aggression * 40 + patience * 20 + Math.min(200, distance * 0.1);
+  // With no contact there is nothing to retreat from; keep a small penalty so a
+  // genuinely stranded ship can still prefer regrouping, but never idle.
+  if (posture === 'retreat') score -= 60;
+  return quantizeScore(score);
+}
+
+/**
  * Scores the 'Reposition' intent.
  *
  * @param {GameState} state - The game state.

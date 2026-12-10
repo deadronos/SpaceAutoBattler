@@ -43,6 +43,8 @@ export function resetGame(state: GameState): void {
   state.blackboard.focusFire.red.clear();
   state.blackboard.visibleEnemies?.blue.clear();
   state.blackboard.visibleEnemies?.red.clear();
+  state.blackboard.lastKnownEnemyPosition?.blue.set(0, 0, 0);
+  state.blackboard.lastKnownEnemyPosition?.red.set(0, 0, 0);
   if (state.match) {
     state.match.phase = 'active';
     state.match.winner = null;

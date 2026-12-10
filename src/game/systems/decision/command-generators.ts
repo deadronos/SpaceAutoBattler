@@ -159,6 +159,41 @@ export function computeRepositionCommand(
 }
 
 /**
+ * Generates an Advance command.
+ *
+ * Seeks the last known enemy position for the ship's team, falling back to the
+ * map centre when the team has never recorded a contact. This is the no-contact
+ * behavior that keeps fleets closing instead of orbiting their own centroid.
+ *
+ * @param {GameState} state - The game state.
+ * @param {ShipEntity} ship - The AI ship.
+ * @param {Vector3} heading - Vector to write the heading to.
+ * @returns {CommandResult} The command parameters.
+ */
+export function computeAdvanceCommand(
+  state: GameState,
+  ship: ShipEntity,
+  heading: Vector3,
+): CommandResult {
+  const lastKnown = state.blackboard.lastKnownEnemyPosition?.[ship.ship.team];
+  const dx = (lastKnown?.x ?? 0) - ship.transform.position.x;
+  const dy = (lastKnown?.y ?? 0) - ship.transform.position.y;
+  const dz = (lastKnown?.z ?? 0) - ship.transform.position.z;
+  const lengthSq = dx * dx + dy * dy + dz * dz;
+  if (lengthSq >= 1e-5) {
+    heading.set(dx, dy, dz).multiplyScalar(1 / Math.sqrt(lengthSq));
+  } else {
+    getForwardFromQuaternion(ship.transform.rotation, heading);
+  }
+  return {
+    thrust: 1,
+    firePrimary: false,
+    targetId: undefined,
+    distanceToTarget: null,
+  };
+}
+
+/**
  * Generates a Regroup command.
  *
  * @param {GameState} state - The game state.
