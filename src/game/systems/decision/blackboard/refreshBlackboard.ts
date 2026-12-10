@@ -9,6 +9,7 @@ import {
 import { getSensorBroadphaseGrid } from '../../sensors.js';
 import { ensureInterruptState, queueInterrupt } from '../interrupts.js';
 import { resolvePosture } from './posture.js';
+import { TEMP_BLACKBOARD_CONTACT_CENTROID } from '../../../../utils/tempVectors.js';
 
 interface NearestEnemyScratch {
   idToIndex: Map<number, number>;
@@ -78,6 +79,9 @@ export const refreshBlackboard = (
   if (!blackboard.focusFire) blackboard.focusFire = { blue: new Map(), red: new Map() };
   if (!blackboard.visibleEnemies) blackboard.visibleEnemies = { blue: new Map(), red: new Map() };
   const visibleEnemies = blackboard.visibleEnemies!;
+  if (!blackboard.lastKnownEnemyPosition) {
+    blackboard.lastKnownEnemyPosition = { blue: new Vector3(), red: new Vector3() };
+  }
   if (!blackboard.strengthRatio) blackboard.strengthRatio = { blue: 1, red: 1 };
   if (!blackboard.teamPosture) blackboard.teamPosture = { blue: 'hold', red: 'hold' };
 
@@ -205,6 +209,11 @@ export const refreshBlackboard = (
     const centroidVec = blackboard.allyCentroid[team]!;
     const mods = threatModifiers[team];
     const visibilityMap = visibleEnemies[team]!;
+    // Track where the team last actually saw the enemy. Retained contacts keep
+    // their id in the map after visibility fades, so only entries refreshed on
+    // this tick may contribute a position (no omniscience of live positions).
+    const contactCentroid = TEMP_BLACKBOARD_CONTACT_CENTROID.set(0, 0, 0);
+    let freshContactCount = 0;
     const distanceScale = Math.max(1, baseDistanceScale * (mods?.distanceScaleMultiplier ?? 1));
     const focusPenaltyScalar = weights.focusPenalty * (mods?.focusPenaltyMultiplier ?? 1);
     const vipBonusValue = weights.vipBonus * (mods?.vipBonusMultiplier ?? 1);
@@ -223,6 +232,10 @@ export const refreshBlackboard = (
       if (!enemy || enemy.ship.team !== enemyTeam) continue;
       const visibility = visibilityMap.get(enemy.id);
       if (!visibility) continue;
+      if (visibility.lastSeenTick === blackboard.tickIndex) {
+        contactCentroid.add(enemy.transform.position);
+        freshContactCount += 1;
+      }
       const distanceSq = enemy.transform.position.distanceToSquared(centroidVec);
       const distance = Math.sqrt(distanceSq);
       const distanceWeight = 1 / (1 + distance / distanceScale);
@@ -239,6 +252,12 @@ export const refreshBlackboard = (
         Math.max(0.35, 0.6 + visibility.strength * 0.6) * (visibility.occluded ? 0.85 : 1);
       const threat = adjustedThreat * distanceWeight * detectionWeight;
       list.push({ id: enemy.id, threat, distanceSq, focusLoad });
+    }
+
+    if (freshContactCount > 0) {
+      blackboard.lastKnownEnemyPosition![team].copy(
+        contactCentroid.multiplyScalar(1 / freshContactCount),
+      );
     }
 
     list.sort((a, b) => {

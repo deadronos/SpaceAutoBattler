@@ -7,6 +7,7 @@ import { updateDecisionSystem } from '../../src/game/systems/decision/manager.js
 import { refreshBlackboard, assignTeamRoles } from '../../src/game/systems/decision/blackboard.js';
 import {
   selectIntent,
+  scoreAdvanceIntent,
   scoreAttackIntent,
   scoreKiteIntent,
   scoreEscortIntent,
@@ -17,6 +18,7 @@ import {
   tieBreak,
   computeLod,
   writeCommand,
+  computeAdvanceCommand,
   computeInterceptHeadingVector,
 } from '../../src/game/systems/decision/intents.js';
 import { prepareShips, executeAICommand } from '../../src/game/systems/shipControl.js';
@@ -26,6 +28,7 @@ export const __aiTestHooks = {
   refreshBlackboard,
   assignTeamRoles,
   selectIntent,
+  scoreAdvanceIntent,
   scoreAttackIntent,
   scoreKiteIntent,
   scoreEscortIntent,
@@ -36,6 +39,7 @@ export const __aiTestHooks = {
   tieBreak,
   computeLod,
   writeCommand,
+  computeAdvanceCommand,
   prepareShips,
   computeInterceptHeadingVector,
   executeAICommand,

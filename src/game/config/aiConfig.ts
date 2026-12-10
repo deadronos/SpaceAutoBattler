@@ -113,6 +113,8 @@ export const AI_CONFIG = {
     'Reposition',
     'Regroup',
     'Flee',
+    // Appended last so existing tie-break ordering is unchanged.
+    'Advance',
   ] as const,
   threatWeights: {
     hull: {

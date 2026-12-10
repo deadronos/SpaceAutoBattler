@@ -48,6 +48,11 @@ export interface AIBlackboard {
   focusFire: Record<Team, Map<EntityId, number>>;
   /** Visibility status of enemies for each team. */
   visibleEnemies?: Record<Team, Map<EntityId, SensorVisibility>>;
+  /**
+   * Last known enemy centroid per team, refreshed while contacts exist and
+   * retained after contact is lost so ships can advance instead of idling.
+   */
+  lastKnownEnemyPosition?: Record<Team, Vector3>;
   /** Ship counts per team. */
   teamCounts?: Record<Team, number>;
   /** Vertical dispersion tracking for validation (optional for backward compatibility). */

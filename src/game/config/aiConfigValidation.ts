@@ -31,6 +31,7 @@ const KNOWN_INTENTS: ReadonlySet<string> = new Set([
   'Flee',
   'Regroup',
   'Reposition',
+  'Advance',
 ]);
 
 function isBoolean(value: unknown): value is boolean {

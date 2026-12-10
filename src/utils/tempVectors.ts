@@ -104,6 +104,9 @@ export const TEMP_DECISION_STEERING_RADIAL = new Vector3();
 // decision/separation.ts
 export const TEMP_DECISION_SEPARATION = new Vector3();
 
+// decision/blackboard/refreshBlackboard.ts
+export const TEMP_BLACKBOARD_CONTACT_CENTROID = new Vector3();
+
 // combat/firingArc.ts
 export const TEMP_COMBAT_FIRING_ARC = new Vector3();
 

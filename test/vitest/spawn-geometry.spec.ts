@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import {
   createGameState,
   disposeGameState,
@@ -9,6 +9,13 @@ import {
 import { SPAWN_CONFIG, WORLD_HALF } from '../../src/game/config.js';
 import { SHIP_STATS } from '../../src/game/ships.js';
 import type { ShipEntity } from '../../src/types/index.js';
+
+function forwardXZ(ship: ShipEntity): Vector3 {
+  return new Vector3(0, 0, 1)
+    .applyQuaternion(ship.transform.rotation as Quaternion)
+    .setY(0)
+    .normalize();
+}
 
 function computeCentroid(ships: ShipEntity[], team: 'blue' | 'red'): Vector3 {
   const centroid = new Vector3();
@@ -74,6 +81,25 @@ describe('spawnInitialFleets', () => {
     }
   });
 
+  it('faces each fleet at the opposing fleet', async () => {
+    const state = await createGameState();
+    try {
+      spawnInitialFleets(state);
+      const ships = state.queries.ships.entities as ShipEntity[];
+      const blueCentroid = computeCentroid(ships, 'blue');
+      const redCentroid = computeCentroid(ships, 'red');
+      const blueToRed = redCentroid.clone().sub(blueCentroid).setY(0).normalize();
+      const redToBlue = blueToRed.clone().negate();
+
+      for (const ship of ships) {
+        const expected = ship.ship.team === 'blue' ? blueToRed : redToBlue;
+        expect(forwardXZ(ship).dot(expected)).toBeGreaterThan(0.8);
+      }
+    } finally {
+      disposeGameState(state);
+    }
+  });
+
   it('ensures seeded vertical dispersion exceeds threshold', async () => {
     const state = await createGameState();
     try {
@@ -95,6 +121,22 @@ describe('spawnInitialFleets', () => {
 });
 
 describe('spawnRandomShip', () => {
+  it('faces random spawns toward the opposing team', async () => {
+    const blueState = await createGameState();
+    const redState = await createGameState();
+    try {
+      spawnRandomShip(blueState, 'blue');
+      spawnRandomShip(redState, 'red');
+      const blueShip = (blueState.queries.ships.entities as ShipEntity[])[0]!;
+      const redShip = (redState.queries.ships.entities as ShipEntity[])[0]!;
+      expect(forwardXZ(blueShip).x).toBeGreaterThan(0.9);
+      expect(forwardXZ(redShip).x).toBeLessThan(-0.9);
+    } finally {
+      disposeGameState(blueState);
+      disposeGameState(redState);
+    }
+  });
+
   it('keeps random spawns within configured vertical spread', async () => {
     const state = await createGameState();
     try {

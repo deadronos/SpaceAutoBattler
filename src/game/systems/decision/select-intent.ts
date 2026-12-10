@@ -13,7 +13,11 @@ import {
   type IntentCandidate,
 } from './intent-utils.js';
 import { scoreAttackIntent, scoreKiteIntent, scoreFleeIntent } from './combat-intents.js';
-import { scoreInterceptIntent, scoreRepositionIntent } from './tactical-intents.js';
+import {
+  scoreAdvanceIntent,
+  scoreInterceptIntent,
+  scoreRepositionIntent,
+} from './tactical-intents.js';
 import { scoreRegroupIntent, scoreEscortIntent } from './formation-intents.js';
 
 /**
@@ -85,6 +89,12 @@ export function selectIntent(
   } else {
     const repositionScore = scoreRepositionIntent(state, ship, profile, null, traits, posture);
     candidates.push({ intent: 'Reposition', score: repositionScore });
+
+    // No primary target means the team has lost (or never had) contact:
+    // advance toward the last known enemy position / map centre rather than
+    // orbiting the allied centroid.
+    const advanceScore = scoreAdvanceIntent(state, ship, profile, posture, traits);
+    candidates.push({ intent: 'Advance', score: advanceScore });
   }
 
   const regroupScore = scoreRegroupIntent(state, ship, profile, posture, traits);
