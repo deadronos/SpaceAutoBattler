@@ -4,14 +4,13 @@
         varying vec3 vNormal;
         varying vec3 vViewPosition;
         void main() {
-          vec3 normal = normalize(vNormal);
           if (!gl_FrontFacing) {
-            normal = -normal;
+            discard;
           }
+          vec3 normal = normalize(vNormal);
           vec3 viewDir = normalize(vViewPosition);
-          float ndv = abs(dot(normal, viewDir));
-          float fresnel = 1.0 - ndv;
-          fresnel = pow(fresnel, 2.0);
+          float ndv = clamp(dot(normal, viewDir), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndv, 2.5) * smoothstep(0.0, 0.18, ndv);
           vec3 outColor = uRimColor * uRimStrength * fresnel;
           gl_FragColor = vec4(outColor, fresnel);
         }
