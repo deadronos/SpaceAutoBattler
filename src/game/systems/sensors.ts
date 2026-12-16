@@ -15,6 +15,7 @@ import {
   TEMP_SENSORS_VECTOR as TMP_VECTOR,
   TEMP_SENSORS_DIRECTION as TMP_DIRECTION,
 } from '../../utils/tempVectors.js';
+import { computeHullSignature, computeSubsystemSensorMultiplier } from './sensorDepth.js';
 
 const DEFAULT_SPATIAL_GRID_CELL_SIZE = 300;
 const MIN_SPATIAL_GRID_CELL_SIZE = 40;
@@ -209,8 +210,10 @@ export function updateSensorSystem(state: GameState, ships: ShipEntity[]): void 
     if (!sensor) continue;
     const team = source.ship.team;
     const teamDetectionMultiplier = Math.max(0.2, detectionMultiplier[team] ?? 1);
-    const detectionRange = sensor.detectionRange * teamDetectionMultiplier;
-    const trackingRange = sensor.trackingRange * teamDetectionMultiplier;
+    const subsystemSensorMultiplier = computeSubsystemSensorMultiplier(source.ship.subsystems);
+    const effectiveDetectionMultiplier = teamDetectionMultiplier * subsystemSensorMultiplier;
+    const detectionRange = sensor.detectionRange * effectiveDetectionMultiplier;
+    const trackingRange = sensor.trackingRange * effectiveDetectionMultiplier;
     const coneCos = Math.cos(sensor.coneAngle * 0.5);
 
     getForwardFromQuaternion(source.transform.rotation, TMP_FORWARD).normalize();
@@ -256,7 +259,7 @@ export function updateSensorSystem(state: GameState, ships: ShipEntity[]): void 
 
       const targetDoctrineStealth = clamp(stealthBonus[target.ship.team] ?? 0, 0, 0.8);
       const intrinsicStealth = clamp(target.ship.stealth ?? 0, 0, 0.8);
-      const signature = target.ship.sensorSignature ?? 1;
+      const signature = computeHullSignature(target.ship.hull, target.ship.sensorSignature);
       const stealthFactor = Math.max(
         0.15,
         signature * (1 - (intrinsicStealth + targetDoctrineStealth)),
