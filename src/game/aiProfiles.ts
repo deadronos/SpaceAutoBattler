@@ -171,8 +171,8 @@ export const AI_PROFILES: Record<string, BehaviorProfile> = {
   brawler: {
     desiredRange: [120, 220] as const,
     orbit: 0,
-    aggression: 0.9,
-    patience: 0.3,
+    aggression: 0.78,
+    patience: 0.45,
     dodgeFreq: 0.2,
     classBias: {
       fighter: 20,

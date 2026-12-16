@@ -145,8 +145,8 @@ describe('AI scorer snapshots', () => {
     });
     const profile = resolveBehaviorProfile('brawler');
     const holdScore = scoreAttackIntent(state, ship, profile, target, 'hold', BASE_TRAITS);
-    // Updated expectation: base 1136 + engagement bias 25 + opening salvo boost ~21.6 + focus bias 40 ≈ 1222.6
-    expect(holdScore).toBeCloseTo(1222.6, 0);
+    // Updated expectation for brawler aggression 0.78: ≈ 1205.3
+    expect(holdScore).toBeCloseTo(1205.3, 0);
 
     const retreatScore = scoreAttackIntent(state, ship, profile, target, 'retreat', BASE_TRAITS);
     expect(retreatScore).toBeCloseTo(holdScore - 120, 1);
@@ -392,8 +392,8 @@ describe('AI scorer snapshots', () => {
     expect(earlyScore).toBeGreaterThan(lateScore);
 
     // The difference should be approximately the aggression boost difference
-    // aggression * 120 * (1.2 - 1.0) = 0.9 * 1 * 120 * 0.2 = 21.6
-    expect(earlyScore - lateScore).toBeCloseTo(21.6, 1);
+    // aggression * 120 * (1.2 - 1.0) = 0.78 * 1 * 120 * 0.2 = 18.72
+    expect(earlyScore - lateScore).toBeCloseTo(18.72, 1);
   });
 
   it('applies opening salvo boost to intercept intent as well', () => {

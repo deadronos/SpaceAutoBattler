@@ -36,7 +36,7 @@
           "fire": false,
           "heading": [-0.99, 0.044, -0.141],
           "lod": 2,
-          "score": 608.1
+          "score": 621.6
         },
         {
           "id": 4,
@@ -45,7 +45,7 @@
           "fire": false,
           "heading": [-0.974, 0.049, 0.225],
           "lod": 2,
-          "score": 738
+          "score": 750.8
         }
       ],
       "positions": [
@@ -101,7 +101,7 @@
           "fire": false,
           "heading": [-0.99, 0.044, -0.141],
           "lod": 2,
-          "score": 608.1
+          "score": 621.6
         },
         {
           "id": 4,
@@ -110,7 +110,7 @@
           "fire": false,
           "heading": [-0.974, 0.049, 0.225],
           "lod": 2,
-          "score": 738
+          "score": 750.8
         }
       ],
       "positions": [
@@ -166,7 +166,7 @@
           "fire": false,
           "heading": [-0.99, 0.044, -0.141],
           "lod": 2,
-          "score": 608.1
+          "score": 621.6
         },
         {
           "id": 4,
@@ -175,7 +175,7 @@
           "fire": false,
           "heading": [-0.974, 0.049, 0.225],
           "lod": 2,
-          "score": 738
+          "score": 750.8
         }
       ],
       "positions": [
@@ -231,7 +231,7 @@
           "fire": false,
           "heading": [-0.99, 0.044, -0.141],
           "lod": 2,
-          "score": 608.1
+          "score": 621.6
         },
         {
           "id": 4,
@@ -240,7 +240,7 @@
           "fire": false,
           "heading": [-0.974, 0.049, 0.225],
           "lod": 2,
-          "score": 738
+          "score": 750.8
         }
       ],
       "positions": [
@@ -297,7 +297,7 @@
           "fire": true,
           "heading": [-0.995, 0.089, -0.102],
           "lod": 0,
-          "score": 1388.8
+          "score": 1376.9
         },
         {
           "id": 4,
@@ -307,7 +307,7 @@
           "fire": false,
           "heading": [-0.863, -0.047, 0.505],
           "lod": 0,
-          "score": 822.6
+          "score": 794
         }
       ],
       "positions": [
@@ -364,17 +364,17 @@
           "fire": true,
           "heading": [-0.995, 0.089, -0.102],
           "lod": 0,
-          "score": 1315.2
+          "score": 1303.2
         },
         {
           "id": 4,
-          "intent": "Intercept",
+          "intent": "Attack",
           "targetId": 1,
           "thrust": 1,
-          "fire": true,
+          "fire": false,
           "heading": [-0.867, 0.057, 0.499],
           "lod": 0,
-          "score": 765.4
+          "score": 738.2
         }
       ],
       "positions": [
@@ -400,9 +400,9 @@
   "metrics": {
     "kpis": {
       "firstShot": {
-        "samples": 3,
-        "p50": 0.4,
-        "p90": 0.4
+        "samples": 2,
+        "p50": 0.1,
+        "p90": 0.1
       },
       "openingAggression": {
         "total": 16,
@@ -444,7 +444,7 @@
         }
       },
       "vertical": {
-        "samples": 3,
+        "samples": 2,
         "aboveThreshold": 0,
         "threshold": 100,
         "ratio": 0
@@ -470,7 +470,7 @@
         "ratio": 0
       }
     },
-    "firstShotTimes": [0.1, 0.4, 0.5],
+    "firstShotTimes": [0.1, 0.4],
     "intentTimeline": [
       {
         "tick": 1,
@@ -522,8 +522,8 @@
         "time": 0.5,
         "counts": {
           "Regroup": 1,
-          "Intercept": 2,
-          "Attack": 1
+          "Intercept": 1,
+          "Attack": 2
         },
         "total": 4
       }
@@ -541,8 +541,8 @@
       },
       "frigate": {
         "buckets": [150, 300, 450, 600],
-        "counts": [0, 1, 0, 0, 0],
-        "total": 1
+        "counts": [0, 0, 0, 0, 0],
+        "total": 0
       },
       "destroyer": {
         "buckets": [150, 300, 450, 600],
@@ -568,8 +568,8 @@
       },
       "frigate": {
         "buckets": [50, 100, 150, 200, 300],
-        "counts": [1, 0, 0, 0, 0, 0],
-        "total": 1
+        "counts": [0, 0, 0, 0, 0, 0],
+        "total": 0
       },
       "destroyer": {
         "buckets": [50, 100, 150, 200, 300],
