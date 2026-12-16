@@ -28,6 +28,9 @@ export function PlanetRimShell({
       transparent: true,
       blending: AdditiveBlending,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
       side: DoubleSide,
       fog: false,
     });

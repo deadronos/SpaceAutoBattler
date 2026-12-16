@@ -19,6 +19,8 @@ export interface PlanetBodyConfig {
     /** Initial offset angle in radians (applied at t=0). */
     offset?: number;
   };
+  /** Optional custom procedural surface shader (defaults to MeshStandardMaterial). */
+  surfaceShader?: 'gasGiant';
   /** Optional emissive boost multiplier derived from texture average. */
   emissiveBoost?: number;
   /** Optional rim-light strength scalar when shader enhancement is enabled. */
@@ -176,6 +178,7 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
     {
       id: 'gasGiantPrime',
       textureKey: 'gasGiant12',
+      surfaceShader: 'gasGiant',
       radius: 2600,
       position: { x: -6800, y: 850, z: -11800 },
       // ~24 deg Saturn-like axial tilt so the ring plane opens cleanly in default view.
@@ -186,29 +189,29 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
         offset: 0.6,
       },
       emissiveBoost: 0.005,
-      rimStrength: 0.32,
+      rimStrength: 0,
       rimColor: '#ffba66',
-      atmosphereStrength: 0.58,
-      atmosphereColor: '#ffb870',
-      atmosphereFalloff: 2.8,
+      atmosphereStrength: 0.55,
+      atmosphereColor: '#ffc480',
+      atmosphereFalloff: 2.6,
       rings: {
         // Saturn-like proportions: 1.25 Rp inner to 2.27 Rp outer.
         innerRadius: 3250,
         outerRadius: 5900,
         // Warm icy-silicate neutral so sunlit ring bands read clearly under key light.
-        color: '#b8b0a4',
-        opacity: 0.88,
+        color: '#c4b8a6',
+        opacity: 0.9,
         rotationSpeed: 0.001,
-        brightness: 1.05,
-        fresnelStrength: 1.8,
-        tintColor: '#d8cfc2',
-        tintMix: 0.18,
+        brightness: 1.0,
+        fresnelStrength: 0.5,
+        tintColor: '#dfd6c8',
+        tintMix: 0.2,
         bloomOnly: false,
-        bandFrequency: 180.0,
-        bandStrength: 0.9,
-        bandNoiseScale: 0.45,
-        bandDarkness: 0.78,
-        shadowStrength: 0.95,
+        bandFrequency: 48.0,
+        bandStrength: 0.72,
+        bandNoiseScale: 0.65,
+        bandDarkness: 0.52,
+        shadowStrength: 0.94,
         penumbra: 0.05,
       },
     },
@@ -282,8 +285,8 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
 };
 
 export const PLANET_GEOMETRY_SEGMENTS = {
-  width: 64,
-  height: 32,
+  width: 96,
+  height: 48,
 } as const;
 
 /**
@@ -291,4 +294,4 @@ export const PLANET_GEOMETRY_SEGMENTS = {
  * Kept in the 1.03–1.06 range so the shell hugs the surface without reading as
  * a separate body.
  */
-export const PLANET_ATMOSPHERE_SHELL_SCALE = 1.045;
+export const PLANET_ATMOSPHERE_SHELL_SCALE = 1.055;

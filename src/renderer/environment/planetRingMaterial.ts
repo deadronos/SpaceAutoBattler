@@ -1,10 +1,4 @@
-import {
-  AdditiveBlending,
-  DoubleSide,
-  MeshBasicMaterial,
-  NormalBlending,
-  ShaderMaterial,
-} from 'three';
+import { DoubleSide, MeshBasicMaterial, NormalBlending, ShaderMaterial } from 'three';
 import { colorFromConfig } from '../../utils/color.js';
 import { reportMaterialError } from '../../utils/errorReporting.js';
 import type { MaterialWithUserData } from '../../types/renderer.js';
@@ -95,7 +89,7 @@ export function createPlanetRingMaterial(opts: PlanetRingMaterialOptions): Shade
     depthWrite: false,
     depthTest: true,
     side: DoubleSide,
-    blending: AdditiveBlending,
+    blending: NormalBlending,
     fog: false,
   });
 

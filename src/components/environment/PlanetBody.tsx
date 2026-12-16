@@ -14,6 +14,7 @@ import {
 import { PlanetRings } from './PlanetRings.js';
 import { PlanetRimShell } from './PlanetRimShell.js';
 import { PlanetAtmosphere } from './PlanetAtmosphere.js';
+import { GasGiantSurface } from './GasGiantSurface.js';
 
 interface PlanetBodyProps {
   config: PlanetBodyConfig;
@@ -99,17 +100,31 @@ export const PlanetBody = memo(function PlanetBody({
         <sphereGeometry
           args={[config.radius, PLANET_GEOMETRY_SEGMENTS.width, PLANET_GEOMETRY_SEGMENTS.height]}
         />
-        <meshStandardMaterial
-          attach="material"
-          map={texture ?? undefined}
-          color={texture ? undefined : fallbackColor}
-          metalness={0}
-          roughness={0.85}
-          emissive={emissiveColor}
-          emissiveIntensity={texture ? emissiveIntensity : emissiveIntensity * 0.5}
-          envMapIntensity={0.15}
-          fog={false}
-        />
+        {config.surfaceShader === 'gasGiant' ? (
+          <GasGiantSurface
+            groupRef={groupRef}
+            texture={texture}
+            fallbackColor={fallbackColor}
+            lightDir={CELESTIAL_ENVIRONMENT.starLight.direction}
+            lightColor={CELESTIAL_ENVIRONMENT.starLight.color}
+            ambientColor={CELESTIAL_ENVIRONMENT.starLight.ambientColor ?? '#1b2240'}
+            atmosphereColor={config.atmosphereColor ?? '#ffb870'}
+            ringInnerRadius={config.rings?.innerRadius}
+            ringOuterRadius={config.rings?.outerRadius}
+          />
+        ) : (
+          <meshStandardMaterial
+            attach="material"
+            map={texture ?? undefined}
+            color={texture ? undefined : fallbackColor}
+            metalness={0}
+            roughness={0.85}
+            emissive={emissiveColor}
+            emissiveIntensity={texture ? emissiveIntensity : emissiveIntensity * 0.5}
+            envMapIntensity={0.15}
+            fog={false}
+          />
+        )}
       </mesh>
       {useRimGlow && (
         <mesh castShadow={false} receiveShadow={false} renderOrder={5}>

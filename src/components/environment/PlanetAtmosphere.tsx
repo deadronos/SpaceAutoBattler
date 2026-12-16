@@ -49,6 +49,9 @@ export function PlanetAtmosphere({
       blending: AdditiveBlending,
       depthWrite: false,
       depthTest: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
       side: DoubleSide,
       fog: false,
     });

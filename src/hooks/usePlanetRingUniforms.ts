@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react';
-import { AdditiveBlending, NormalBlending } from 'three';
+import { NormalBlending } from 'three';
 import type { MeshBasicMaterial, ShaderMaterial } from 'three';
 import { colorFromConfig } from '../utils/color.js';
 import { reportMaterialError } from '../utils/errorReporting.js';
@@ -88,7 +88,7 @@ export function usePlanetRingUniforms({
         uniforms.uPenumbra.value = penumbra;
         uniforms.uLightDir.value = [lightDir.x, lightDir.y, lightDir.z];
         try {
-          materialToUse.blending = postprocessingEnabled ? AdditiveBlending : NormalBlending;
+          materialToUse.blending = NormalBlending;
         } catch (error) {
           // Expected: Blending mode may be read-only
           reportMaterialError('blending', 'ringMaterial', error);
