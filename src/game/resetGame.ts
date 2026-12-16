@@ -6,6 +6,7 @@ import { spawnInitialFleets } from './spawnFleets.js';
 import { DEFAULT_GAME_SEED } from './createGameState.js';
 import { resetExplosionOverflowWarning } from './explosions.js';
 import { clearImpactVfxEvents } from './impactEvents.js';
+import { clearDatalinkState } from './systems/sensorDepth.js';
 
 /**
  * Resets the game state completely.
@@ -63,6 +64,7 @@ export function resetGame(state: GameState): void {
   state.explosions.length = 0;
   resetExplosionOverflowWarning(state);
   clearImpactVfxEvents(state);
+  clearDatalinkState(state);
 }
 
 /**

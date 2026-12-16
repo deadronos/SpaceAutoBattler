@@ -9,6 +9,12 @@ import { resolveProjectileCategory } from '../../utils/projectileInfo.js';
 import { awardDamageXp, awardKillXp } from '../progression.js';
 import { applySubsystemDamage } from '../subsystems.js';
 import { applyDamageResultToShip, calculateEffectiveDamage } from '../combat/damage.js';
+import {
+  applyDirectionalShieldDamage,
+  ensureShipShieldArcs,
+  resolveHitShieldArc,
+  sumShieldArcs,
+} from '../combat/directionalShields.js';
 import { emitShipKillExplosion } from '../explosions.js';
 import { recordImpactVfxEvent } from '../impactEvents.js';
 import { AI_CONFIG } from '../config.js';
@@ -104,10 +110,20 @@ export function applyProjectileDamage(
   const projectileCategory =
     projectile.projectile.category ?? resolveProjectileCategory(projectile.projectile.bulletType);
   const scaledDamage = projectile.projectile.damage * Math.max(0, damageMultiplier);
+  const shieldArcs = ensureShipShieldArcs(ship);
+  const hitArc = shieldArcs
+    ? resolveHitShieldArc(
+        ship.transform.position,
+        ship.transform.rotation,
+        projectile.transform.position,
+      )
+    : undefined;
+  const effectiveShield = shieldArcs && hitArc ? shieldArcs[hitArc] : ship.ship.shield;
+
   const damageResult = calculateEffectiveDamage(
     scaledDamage,
     projectile.projectile.damageType,
-    ship.ship.shield,
+    effectiveShield,
     ship.ship.armor,
   );
 
@@ -121,7 +137,7 @@ export function applyProjectileDamage(
   const attackerShip = sourceMeta.id
     ? shipsById.get(sourceMeta.id)
     : ships.find((s) => s.ship.team === sourceMeta.team);
-  const shieldHit = damageResult.shieldDamage > 0 && ship.ship.shield > 0;
+  const shieldHit = damageResult.shieldDamage > 0 && effectiveShield > 0;
 
   const outcome = applyDamageResultToShip({
     state,
@@ -195,6 +211,13 @@ export function applyProjectileDamage(
       },
     },
   });
+
+  if (shieldArcs && hitArc) {
+    if (damageResult.shieldDamage > 0) {
+      applyDirectionalShieldDamage(shieldArcs, hitArc, damageResult.shieldDamage);
+    }
+    ship.ship.shield = sumShieldArcs(shieldArcs);
+  }
 
   if (outcome.totalDamage > 0) {
     recordImpactVfxEvent(state, {

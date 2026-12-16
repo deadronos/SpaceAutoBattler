@@ -18,9 +18,11 @@ import {
   TEMP_QUAT as TURRET_TEMP_QUAT,
   TEMP_LOCAL_DIR,
   TEMP_TARGET_VEL,
+  TEMP_INTERCEPT_TARGET,
 } from '../../utils/tempVectors.js';
-import { computeInterceptDirection } from '../../utils/steering.js';
+import { computeInterceptPoint, shouldUseBallisticLead } from '../combat/ballisticLead.js';
 import { getShipVelocity } from '../combat/aiming.js';
+import { resolveProjectileCategory } from '../../utils/projectileInfo.js';
 
 import { SpatialGrid } from '../../utils/spatialGrid.js';
 
@@ -239,17 +241,30 @@ export function updateTurrets(state: GameState, delta: number): void {
     if (dist > 1e-5) toTarget.divideScalar(dist);
     else toTarget.set(0, 0, 1);
 
-    // Lead moving ship targets; beams are hitscan and PD shots are resolved
-    // directly against the projectile.
-    if (target && !projectileTarget && t.turret.projectileCategory !== 'beam') {
+    // Lead moving ship targets for ballistic turrets; beams, missiles/torpedoes,
+    // and PD shots resolve without ballistic lead.
+    const turretCategory =
+      t.turret.projectileCategory ?? resolveProjectileCategory(t.turret.bulletType);
+    if (
+      target &&
+      !projectileTarget &&
+      shouldUseBallisticLead(turretCategory, t.turret.projectileSpeed)
+    ) {
       const targetVelocity = getShipVelocity(target, TEMP_TARGET_VEL);
-      computeInterceptDirection(
-        target.transform.position,
+      computeInterceptPoint(
         origin,
+        target.transform.position,
         targetVelocity,
         t.turret.projectileSpeed,
-        toTarget,
+        TEMP_INTERCEPT_TARGET,
       );
+      toTarget.copy(TEMP_INTERCEPT_TARGET).sub(origin);
+      const leadLenSq = toTarget.lengthSq();
+      if (leadLenSq > 1e-10) {
+        toTarget.divideScalar(Math.sqrt(leadLenSq));
+      } else {
+        toTarget.set(0, 0, 1);
+      }
     }
 
     const localAim = TEMP_LOCAL_DIR.copy(toTarget).applyQuaternion(invRotation);

@@ -2,6 +2,12 @@ import type { Vector3 } from 'three';
 import type { GameState, ProjectileEntity, ShipEntity } from '../../types/index.js';
 import type { ProjectileCategory } from '../../types/combat.js';
 import { resolveProjectileCategory, resolveProjectileInfo } from '../../utils/projectileInfo.js';
+import { TEMP_VEC3_0 } from '../../utils/tempVectors.js';
+import {
+  findFirstOccludingShip,
+  getShipHullRadius,
+  segmentSphereIntersectionT,
+} from '../combat/lineOfSight.js';
 import { destroyEntity } from '../state.js';
 import { buildSpatialHash, clearSpatialHash, querySpatialHash } from '../utils/spatialHash.js';
 import { ensureInterruptState, getInterruptQueue } from './decision/interrupts.js';
@@ -29,25 +35,7 @@ function segmentIntersectsSphere(
   center: Vector3,
   radius: number,
 ): boolean {
-  const dx = end.x - start.x;
-  const dy = end.y - start.y;
-  const dz = end.z - start.z;
-  const fx = start.x - center.x;
-  const fy = start.y - center.y;
-  const fz = start.z - center.z;
-
-  const c = fx * fx + fy * fy + fz * fz - radius * radius;
-  if (c <= 0) return true; // Start is inside (or exactly on) the sphere.
-
-  const a = dx * dx + dy * dy + dz * dz;
-  if (a <= 1e-12) return false; // No movement and the start is outside.
-
-  const b = 2 * (fx * dx + fy * dy + fz * dz);
-  const discriminant = b * b - 4 * a * c;
-  if (discriminant < 0) return false;
-
-  const t = (-b - Math.sqrt(discriminant)) / (2 * a);
-  return t >= 0 && t <= 1;
+  return segmentSphereIntersectionT(start, end, center, radius) !== null;
 }
 
 function isProjectileArmed(projectile: ProjectileEntity, now: number): boolean {
@@ -63,6 +51,7 @@ function handleBeamProjectile(
   projectile: ProjectileEntity,
   ships: ShipEntity[],
   buffers: ProjectileDamageBuffers,
+  beamExcludeIds: Set<number>,
   delta: number,
 ): void {
   const { shipsById, toRemove } = buffers;
@@ -76,9 +65,48 @@ function handleBeamProjectile(
   if (!beam.applied && projectile.projectile.targetId != null) {
     const target = shipsById.get(projectile.projectile.targetId);
     if (target && target.ship.hp > 0 && target.ship.team !== projectile.projectile.team) {
-      const outcome = applyProjectileDamage(state, projectile, target, ships, shipsById, buffers);
+      beamExcludeIds.clear();
+      if (projectile.projectile.sourceId != null) {
+        beamExcludeIds.add(projectile.projectile.sourceId);
+      }
+      for (const ship of ships) {
+        if (ship.ship.team === projectile.projectile.team) {
+          beamExcludeIds.add(ship.id);
+        }
+      }
+
+      const occlusion = findFirstOccludingShip(
+        projectile.transform.position,
+        target.transform.position,
+        ships,
+        beamExcludeIds,
+        TEMP_VEC3_0,
+      );
+
+      let actualTarget = target;
+      if (occlusion && occlusion.ship !== target) {
+        actualTarget = occlusion.ship;
+        projectile.projectile.targetId = occlusion.ship.id;
+        beam.maxLength = occlusion.distance;
+        if (beam.hitPoint) {
+          beam.hitPoint.copy(TEMP_VEC3_0);
+        } else {
+          beam.hitPoint = TEMP_VEC3_0.clone();
+        }
+      } else if (occlusion && !beam.hitPoint) {
+        beam.hitPoint = TEMP_VEC3_0.clone();
+      }
+
+      const outcome = applyProjectileDamage(
+        state,
+        projectile,
+        actualTarget,
+        ships,
+        shipsById,
+        buffers,
+      );
       if (outcome.destroyed) {
-        toRemove.add(target);
+        toRemove.add(actualTarget);
       }
     }
     beam.applied = true;
@@ -154,7 +182,7 @@ export function resolveProjectiles(state: GameState, delta: number): void {
   }
   const shipsById = buffers.shipsById;
   const maxShipImpactRadius = ships.reduce(
-    (radius, ship) => Math.max(radius, ship.transform.scale * 0.9),
+    (radius, ship) => Math.max(radius, getShipHullRadius(ship)),
     0,
   );
   const projectiles = state.queries.projectiles.entities as ProjectileEntity[];
@@ -162,6 +190,7 @@ export function resolveProjectiles(state: GameState, delta: number): void {
   toRemove.clear();
   buffers.targeters.clear();
   buffers.targetersBuilt = false;
+  let beamExcludeIds: Set<number> | null = null;
   const manager = state.ai;
   if (manager) {
     ensureInterruptState(manager);
@@ -173,7 +202,8 @@ export function resolveProjectiles(state: GameState, delta: number): void {
       projectile.projectile.category ?? resolveProjectileCategory(projectile.projectile.bulletType);
 
     if (category === 'beam') {
-      handleBeamProjectile(state, projectile, ships, buffers, delta);
+      beamExcludeIds ??= new Set<number>();
+      handleBeamProjectile(state, projectile, ships, buffers, beamExcludeIds, delta);
       continue;
     }
 
@@ -235,7 +265,7 @@ export function resolveProjectiles(state: GameState, delta: number): void {
 
     for (const ship of nearbyShips) {
       if (ship.ship.hp <= 0) continue;
-      const impactRadius = ship.transform.scale * 0.9 + projRadius;
+      const impactRadius = getShipHullRadius(ship) + projRadius;
       if (ship.ship.team === projectile.projectile.team) continue;
       if (
         !segmentIntersectsSphere(
