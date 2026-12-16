@@ -112,6 +112,19 @@ vi.mock('../../src/components/explosions/ExplosionRendererCore.js', () => ({
     return null;
   },
 }));
+vi.mock('../../src/components/layers/ImpactVfxLayer.js', () => ({ ImpactVfxLayer: () => null }));
+vi.mock('../../src/components/debris/CapitalDebrisLayer.js', () => ({
+  CapitalDebrisLayer: () => null,
+}));
+vi.mock('../../src/components/layers/SubsystemVentLayer.js', () => ({
+  SubsystemVentLayer: () => null,
+}));
+vi.mock('../../src/components/layers/TacticalOverlayLayer.js', () => ({
+  TacticalOverlayLayer: () => null,
+}));
+vi.mock('../../src/components/SpatialAudioController.js', () => ({
+  SpatialAudioController: () => null,
+}));
 vi.mock('../../src/components/PerfMonitorOverlay.js', () => ({ PerfMonitorOverlay: () => null }));
 vi.mock('../../src/components/DynamicResScaler.js', () => ({ default: () => null }));
 vi.mock('../../src/components/environment/CelestialEnvironment.js', () => ({

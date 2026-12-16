@@ -2,6 +2,7 @@ import { useId, useCallback, useEffect, useRef, useSyncExternalStore } from 'rea
 import type React from 'react';
 import { useUiStore } from '../app/uiStore.js';
 import type { QualityPreset } from '../config/quality.js';
+import { SECTOR_PRESET_LIST } from '../config/sectorPresets.js';
 import { DEBUG_TOGGLES, SETTINGS_TOGGLES, type HudToggleDefinition } from './hudToggleConfig.js';
 
 type DrawerListener = () => void;
@@ -244,6 +245,64 @@ function GraphicsQualitySettings(): React.ReactElement {
       <p className="hud-toggle-drawer__simulation-settings-note">
         Caps renderer detail; the toggles above can still reduce it further.
       </p>
+      <SectorPresetSettings />
+      <AudioVolumeSettings />
+    </div>
+  );
+}
+
+function SectorPresetSettings(): React.ReactElement {
+  const sectorPreset = useUiStore((state) => state.sectorPreset);
+  const setSectorPreset = useUiStore((state) => state.setSectorPreset);
+
+  return (
+    <div className="hud-toggle-drawer__simulation-settings">
+      <p className="hud-toggle-drawer__simulation-settings-title">Sector environment</p>
+      <div
+        className="hud-toggle-drawer__simulation-settings-grid"
+        role="group"
+        aria-label="Sector environment"
+      >
+        {SECTOR_PRESET_LIST.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            className={`hud-toggle-drawer__rate-button${
+              preset.id === sectorPreset ? ' hud-toggle-drawer__rate-button--active' : ''
+            }`}
+            aria-pressed={preset.id === sectorPreset}
+            onClick={() => setSectorPreset(preset.id)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AudioVolumeSettings(): React.ReactElement {
+  const audioEnabled = useUiStore((state) => state.audioEnabled);
+  const audioVolume = useUiStore((state) => state.audioVolume);
+  const setAudioVolume = useUiStore((state) => state.setAudioVolume);
+  const pct = Math.round(audioVolume * 100);
+
+  return (
+    <div className="hud-toggle-drawer__simulation-settings">
+      <label className="hud-toggle-drawer__simulation-settings-title" htmlFor="hud-audio-volume">
+        Audio volume ({pct}%)
+      </label>
+      <input
+        id="hud-audio-volume"
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={pct}
+        disabled={!audioEnabled}
+        aria-label="Audio volume"
+        onChange={(event) => setAudioVolume(Number(event.target.value) / 100)}
+      />
     </div>
   );
 }
