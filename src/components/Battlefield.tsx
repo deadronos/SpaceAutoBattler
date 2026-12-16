@@ -22,6 +22,11 @@ import PostprocessingLazy from './PostprocessingLazy.js';
 import { ParticleTrails } from './ParticleTrails.js';
 import { HudOverlayCollector } from './HudOverlayCollector.js';
 import { ExplosionsLayer } from './explosions/ExplosionRendererCore.js';
+import { CapitalDebrisLayer } from './debris/CapitalDebrisLayer.js';
+import { ImpactVfxLayer } from './layers/ImpactVfxLayer.js';
+import { SubsystemVentLayer } from './layers/SubsystemVentLayer.js';
+import { TacticalOverlayLayer } from './layers/TacticalOverlayLayer.js';
+import { SpatialAudioController } from './SpatialAudioController.js';
 import { PerfMonitorOverlay } from './PerfMonitorOverlay.js';
 import DynamicResScaler from './DynamicResScaler.js';
 import { CelestialEnvironment } from './environment/CelestialEnvironment.js';
@@ -46,6 +51,12 @@ interface BattleSceneContentProps {
 
 function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.ReactElement {
   const state = useOptionalGameState();
+  const sectorPreset = useUiStore((s) => s.sectorPreset);
+  const tacticalOverlayEnabled = useUiStore((s) => s.tacticalOverlayEnabled);
+  const selectedShipId = useUiStore((s) => s.selectedShipId);
+  const audioEnabled = useUiStore((s) => s.audioEnabled);
+  const audioVolume = useUiStore((s) => s.audioVolume);
+  const paused = useUiStore((s) => s.paused);
 
   if (!state) return <></>;
   const renderWorkerShipsOnly = shouldRenderWorkerShipsOnly();
@@ -61,7 +72,7 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
   const sceneContent = (
     <>
       <fog attach="fog" args={FOG_DEFAULTS} />
-      <CelestialEnvironment />
+      <CelestialEnvironment sectorPreset={sectorPreset} />
       {renderWorkerShips && (
         <Suspense fallback={null}>
           <WorkerShipsLayer />
@@ -76,11 +87,18 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
       {!renderWorkerShipsOnly && <MuzzleFlashInstancedLayer archetype={state.queries.turrets} />}
       {!renderWorkerShipsOnly && <ProjectilesLayer archetype={state.queries.projectiles} />}
       {!renderWorkerShipsOnly && <ExplosionsLayer />}
+      {!renderWorkerShipsOnly && <ImpactVfxLayer />}
+      {!renderWorkerShipsOnly && <CapitalDebrisLayer />}
+      {!renderWorkerShipsOnly && <SubsystemVentLayer archetype={state.queries.ships} />}
+      {!renderWorkerShipsOnly && (
+        <TacticalOverlayLayer enabled={tacticalOverlayEnabled} selectedShipId={selectedShipId} />
+      )}
       {!renderWorkerShipsOnly && (
         <Suspense fallback={null}>
           <ParticleTrails ships={ships} />
         </Suspense>
       )}
+      <SpatialAudioController enabled={audioEnabled} volume={audioVolume} paused={paused} />
       {ppEnabled && <PostprocessingLazy />}
       <BattlefieldSystems />
       <HudOverlayCollector />

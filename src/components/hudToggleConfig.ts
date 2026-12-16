@@ -58,6 +58,24 @@ export const SETTINGS_TOGGLES: HudToggleDefinition[] = [
       useUiStore.getState().toggleProgressionPanel();
     },
   },
+  {
+    id: 'tactical-overlay',
+    label: 'Tactical Overlay',
+    description: 'Engagement lines & weapon range rings',
+    select: (state) => state.tacticalOverlayEnabled,
+    toggle: () => {
+      useUiStore.getState().toggleTacticalOverlay();
+    },
+  },
+  {
+    id: 'spatial-audio',
+    label: 'Spatial Audio',
+    description: 'Procedural WebAudio combat SFX',
+    select: (state) => state.audioEnabled,
+    toggle: () => {
+      useUiStore.getState().toggleAudioEnabled();
+    },
+  },
 ];
 
 export const DEBUG_TOGGLES: HudToggleDefinition[] = [

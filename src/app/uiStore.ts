@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { GameState } from '../types/index.js';
 import type { QualityPreset, QualityTier } from '../config/quality.js';
+import { readInitialSectorPreset, type SectorPresetId } from '../config/sectorPresets.js';
 import { AI_CONFIG, setAiOverrideProvider } from '../game/config.js';
 import { ErrorCategory, reportRecoverableGameError } from '../game/errors.js';
 import { reportConfigError } from '../utils/errorReporting.js';
@@ -124,6 +125,19 @@ export type UiState = {
   setQualityPreset: (v: QualityPreset) => void;
   detectedQualityTier: QualityTier;
   setDetectedQualityTier: (v: QualityTier) => void;
+  // Tactical readability overlay (render-only).
+  tacticalOverlayEnabled: boolean;
+  toggleTacticalOverlay: () => void;
+  setTacticalOverlayEnabled: (v: boolean) => void;
+  // Sector environment preset (render-only).
+  sectorPreset: SectorPresetId;
+  setSectorPreset: (v: SectorPresetId) => void;
+  // Procedural spatial audio (client-only).
+  audioEnabled: boolean;
+  toggleAudioEnabled: () => void;
+  setAudioEnabled: (v: boolean) => void;
+  audioVolume: number;
+  setAudioVolume: (v: number) => void;
 };
 
 /**
@@ -251,6 +265,17 @@ export const useUiStore = create<UiState>((set) => ({
   setQualityPreset: (v: QualityPreset) => set({ qualityPreset: v }),
   detectedQualityTier: 'high',
   setDetectedQualityTier: (v: QualityTier) => set({ detectedQualityTier: v }),
+  tacticalOverlayEnabled: false,
+  toggleTacticalOverlay: () => set((s) => ({ tacticalOverlayEnabled: !s.tacticalOverlayEnabled })),
+  setTacticalOverlayEnabled: (v: boolean) => set({ tacticalOverlayEnabled: v }),
+  sectorPreset: readInitialSectorPreset(),
+  setSectorPreset: (v: SectorPresetId) => set({ sectorPreset: v }),
+  audioEnabled: true,
+  toggleAudioEnabled: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
+  setAudioEnabled: (v: boolean) => set({ audioEnabled: v }),
+  audioVolume: 0.6,
+  setAudioVolume: (v: number) =>
+    set({ audioVolume: Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6 }),
 }));
 
 // Register the live UI store as the AI-override provider. The closure reads

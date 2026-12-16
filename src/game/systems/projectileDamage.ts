@@ -10,6 +10,7 @@ import { awardDamageXp, awardKillXp } from '../progression.js';
 import { applySubsystemDamage } from '../subsystems.js';
 import { applyDamageResultToShip, calculateEffectiveDamage } from '../combat/damage.js';
 import { emitShipKillExplosion } from '../explosions.js';
+import { recordImpactVfxEvent } from '../impactEvents.js';
 import { AI_CONFIG } from '../config.js';
 import {
   accumulateInterruptDamage,
@@ -120,6 +121,7 @@ export function applyProjectileDamage(
   const attackerShip = sourceMeta.id
     ? shipsById.get(sourceMeta.id)
     : ships.find((s) => s.ship.team === sourceMeta.team);
+  const shieldHit = damageResult.shieldDamage > 0 && ship.ship.shield > 0;
 
   const outcome = applyDamageResultToShip({
     state,
@@ -193,6 +195,16 @@ export function applyProjectileDamage(
       },
     },
   });
+
+  if (outcome.totalDamage > 0) {
+    recordImpactVfxEvent(state, {
+      position: projectile.transform.position,
+      damageType: projectile.projectile.damageType,
+      shieldHit,
+      damage: outcome.totalDamage,
+      targetHull: ship.ship.hull,
+    });
+  }
 
   return outcome;
 }

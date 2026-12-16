@@ -44,10 +44,11 @@ export function createStarSphereDepthMaterial(
         transparent: false,
         premultipliedAlpha: appliedMaterial.premultipliedAlpha || false,
       });
-      // Slight polygon offset to reduce z-fighting with the visual mesh
+      // Positive polygon offset pushes the depth core slightly away from the
+      // camera so it can never self-occlude the visual star sphere at large distances.
       depthMat.polygonOffset = true;
-      depthMat.polygonOffsetFactor = -1;
-      depthMat.polygonOffsetUnits = 1;
+      depthMat.polygonOffsetFactor = 4;
+      depthMat.polygonOffsetUnits = 4;
       return depthMat;
     } catch (error) {
       reportMaterialError('shaderCreation', 'depthShaderMaterial', error);

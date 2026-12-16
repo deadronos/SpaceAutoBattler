@@ -63,7 +63,7 @@ export function StarSphere({
   noiseTexture: noiseOverride,
   materialOverride,
   depthCoreRadius: depthCoreRadiusProp,
-  enableAlphaToCoverage = true,
+  enableAlphaToCoverage = false,
 }: StarSphereProps): React.ReactElement | null {
   // Reuse global environment defaults where present so this sphere matches
   // the existing StarDisk configuration. Treat `starDisk.size` as a radius
@@ -307,17 +307,8 @@ export function StarSphere({
 
   return (
     <group position={localOffset}>
-      {/* Depth-only pass: writes to depth but not to color. Use a simple
-          depth-only basic material to avoid cloning the shader and the
-          artifacts it previously produced. The depth geometry is slightly
-          smaller than the visual sphere so the visible halo can overlap
-          without z-fighting. */}
-      <mesh ref={depthMeshRef} visible={enabled} renderOrder={0}>
-        <sphereGeometry args={[depthMeshRadius, 128, 64]} />
-      </mesh>
-
       {/* Visual pass: shader-driven sphere that tests against depth so
-          nearer scene objects render in front. */}
+          nearer scene objects (ships, planets) render cleanly in front. */}
       <mesh ref={visualMeshRef} visible={enabled} renderOrder={1}>
         <sphereGeometry args={[radius, 128, 64]} />
         {appliedMaterial ? (
@@ -334,6 +325,12 @@ export function StarSphere({
             depthTest={true}
           />
         )}
+      </mesh>
+
+      {/* Depth-only pass rendered after the visual pass so it can never
+          self-occlude the star core under 24-bit depth quantization at z=36000. */}
+      <mesh ref={depthMeshRef} visible={enabled} renderOrder={2}>
+        <sphereGeometry args={[depthMeshRadius, 64, 32]} />
       </mesh>
     </group>
   );

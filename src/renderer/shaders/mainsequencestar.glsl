@@ -1,6 +1,7 @@
-// based on https://www.shadertoy.com/view/lsf3RH by
-// trisomie21 (THANKS!)
-// My apologies for the ugly code.
+// Physically inspired, flicker-free 3D main-sequence star shader.
+// Uses analytical spherical limb cosine (mu = dot(N, V)) and seamless 3D
+// simplex convection granulation — no 2D polar singularities, no high-frequency
+// aliasing shimmer, and no pow(0.0) / negative-base NaNs.
 
 #if defined(GL_FRAGMENT_PRECISION_HIGH)
 precision highp float;
@@ -12,179 +13,169 @@ uniform float iTime;
 uniform vec3 iResolution;
 uniform sampler2D iChannel0;
 uniform sampler2D iChannel1;
-// Camera roll angle around view direction in radians. Used to de-rotate the inner pattern so it
-// appears stable inside the billboard even as the camera rolls.
 uniform float iCameraRoll;
-// Star-fixed orientation in radians (0 means +X to the right in the disk's UV space).
 uniform float iStarNorth;
-// Camera alignment: X/Y encode projected direction on the disk plane, Z is facing cosine.
 uniform vec3 iViewAlignment;
 uniform vec3 iHazeParams;
 uniform vec4 iBoundaryFeather;
-// Normalized radius (0..1) inside which we force the star to be fully opaque.
-// This helps create a stable depth core used for occlusion (depth pre-pass)
-// while allowing the outer halo to remain translucent.
 uniform float iDepthCoreRadius;
 
-// Geometry-provided UVs for the billboard (stable in object space)
 varying vec2 vUv;
+varying vec3 vLocalDir;
+varying vec3 vViewNormal;
+varying vec3 vViewDir;
 
-// snoise function is now provided by common.glsl
-
-float hazeTaper(vec2 planeCoords)
-{
-  float radius = length(planeCoords);
-  float rimStart = mix(0.65, 0.85, clamp(iHazeParams.y, 0.0, 0.9));
-  float rimMix = smoothstep(rimStart, 1.0, radius);
-  float rimExponent = max(iHazeParams.z, 0.5);
-  float hazeFade = clamp(iHazeParams.x, 0.0, 1.1);
-  float rimWeight = pow(rimMix, rimExponent);
-  return mix(1.0, hazeFade, rimWeight);
+// Sine-free 3D hash (Dave Hoskins) for stable, artifact-free noise across GPUs.
+float starHash3(vec3 p3) {
+  p3 = fract(p3 * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
 }
 
-float boundaryFeather(vec2 planeCoords)
-{
+// Smooth 3D value noise in [-1, 1] with zero trig/precision artifacts.
+float starNoise3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+
+  float n000 = starHash3(i + vec3(0.0, 0.0, 0.0));
+  float n100 = starHash3(i + vec3(1.0, 0.0, 0.0));
+  float n010 = starHash3(i + vec3(0.0, 1.0, 0.0));
+  float n110 = starHash3(i + vec3(1.0, 1.0, 0.0));
+  float n001 = starHash3(i + vec3(0.0, 0.0, 1.0));
+  float n101 = starHash3(i + vec3(1.0, 0.0, 1.0));
+  float n011 = starHash3(i + vec3(0.0, 1.0, 1.0));
+  float n111 = starHash3(i + vec3(1.0, 1.0, 1.0));
+
+  float nx00 = mix(n000, n100, u.x);
+  float nx10 = mix(n010, n110, u.x);
+  float nx01 = mix(n001, n101, u.x);
+  float nx11 = mix(n011, n111, u.x);
+
+  float nxy0 = mix(nx00, nx10, u.y);
+  float nxy1 = mix(nx01, nx11, u.y);
+
+  return mix(nxy0, nxy1, u.z) * 2.0 - 1.0;
+}
+
+float starFbm(vec3 p) {
+  float value = 0.0;
+  float amp = 0.5;
+  float freq = 2.4;
+// Low-quality fallback reduces procedural octave count (2 vs 7). The loop
+// bound must stay a compile-time constant for GLSL ES 1.00; the renderer injects
+// `LOW_QUALITY` via the material's `defines` when the performance tier is low.
+#ifdef LOW_QUALITY
+  const int STAR_OCTAVES = 2;
+#else
+  const int STAR_OCTAVES = 7;
+#endif
+  for( int i=1; i<=STAR_OCTAVES; i++ ) {
+    value += amp * starNoise3(p * freq);
+    // Keep frequencies band-limited so distant disks never alias/flicker.
+    freq *= 1.48;
+    amp *= 0.52;
+  }
+  return value;
+}
+
+float boundaryFeather(float radial) {
   float disableStart = iBoundaryFeather.x;
   float disableFloor = iBoundaryFeather.z;
   if (disableStart >= 0.999 || disableFloor >= 0.999) {
     return 1.0;
   }
-  float radius = clamp(length(planeCoords), 0.0, 1.0);
-  float featherStart = clamp(iBoundaryFeather.x, 0.6, 0.999);
+  float featherStart = clamp(iBoundaryFeather.x, 0.55, 0.999);
   float exponent = max(iBoundaryFeather.y, 0.5);
   float alphaFloor = clamp(iBoundaryFeather.z, 0.0, 1.0);
-  float rimMix = smoothstep(featherStart, 1.0, radius);
-  float t = pow(clamp(rimMix, 0.0, 1.0), exponent);
-  float feather = mix(1.0, alphaFloor, t);
-  return clamp(feather, 0.0, 1.0);
+  float rimMix = smoothstep(featherStart, 1.0, clamp(radial, 0.0, 1.0));
+  float t = pow(max(rimMix, 0.0), exponent);
+  return clamp(mix(1.0, alphaFloor, t), 0.0, 1.0);
 }
 
-float freqs[4];
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+  // Analytical camera-facing cosine on the 3D sphere:
+  // mu = 1.0 at exact disk center, 0.0 at silhouette rim.
+  vec3 N = normalize(vViewNormal);
+  vec3 V = normalize(vViewDir);
+  float mu = clamp(dot(N, V), 0.0, 1.0);
+  float radial = sqrt(max(1.0 - mu * mu, 0.0));
 
-void mainImage( out vec4 fragColor, in vec2 fragCoord )
-{
-	freqs[0] = texture( iChannel1, vec2( 0.01, 0.25 ) ).x;
-	freqs[1] = texture( iChannel1, vec2( 0.07, 0.25 ) ).x;
-	freqs[2] = texture( iChannel1, vec2( 0.15, 0.25 ) ).x;
-	freqs[3] = texture( iChannel1, vec2( 0.30, 0.25 ) ).x;
+  // Seamless 3D surface direction for granulation & coronal streamers.
+  vec3 dir3 = normalize(vLocalDir);
+  float slowTime = iTime * 0.045;
 
-	float brightness	= freqs[1] * 0.25 + freqs[2] * 0.25;
-	float radius		= 0.24 + brightness * 0.2;
-	float invRadius 	= 1.0 / radius;
-	
-	vec3 orange		= vec3( 0.8, 0.65, 0.3 );
-	vec3 orangeRed		= vec3( 0.8, 0.35, 0.1 );
-	float time	= iTime * 0.1;
+  // Photosphere occupies the inner ~54% of the visual sphere radius; the outer
+  // 46% is a continuous chromosphere + corona halo that fades cleanly to zero.
+  float photoRadius = 0.54;
+  float photoNorm = radial / photoRadius;
+  float insidePhoto = 1.0 - smoothstep(photoRadius - 0.025, photoRadius + 0.025, radial);
+  float photoMu = sqrt(max(1.0 - min(photoNorm * photoNorm, 1.0), 0.0));
 
-	vec2 planeLocal = vUv * 2.0 - 1.0;
-	float cosNorth = cos(-iStarNorth);
-	float sinNorth = sin(-iStarNorth);
-	vec2 planeAligned = vec2(
-		cosNorth * planeLocal.x - sinNorth * planeLocal.y,
-		sinNorth * planeLocal.x + cosNorth * planeLocal.y
-	);
+  // Physically based solar limb darkening: bright incandescent center -> amber limb.
+  float limbDark = 0.30 + 0.70 * pow(max(photoMu, 0.0001), 0.55);
 
-	float facingCos = clamp(iViewAlignment.z, 0.0, 1.0);
-	float safeCos = max(facingCos, 0.2);
-	float axisLength = length(iViewAlignment.xy);
-	vec2 viewAxis = axisLength > 0.0001 ? iViewAlignment.xy / axisLength : vec2(0.0, 1.0);
-	vec2 tangentAxis = vec2(-viewAxis.y, viewAxis.x);
-	vec2 compensatedPlane = tangentAxis * dot(planeAligned, tangentAxis) + viewAxis * (dot(planeAligned, viewAxis) / safeCos);
-	float hazeAttenuation = hazeTaper(compensatedPlane);
-	float boundaryAttenuation = boundaryFeather(compensatedPlane);
+  // Calm 3D convective granulation (domain-warped slightly for organic solar cells).
+  vec3 drift = vec3(slowTime * 0.6, -slowTime * 0.35, slowTime * 0.25);
+  float warp = starNoise3((dir3 + drift * 0.5) * 2.2) * 0.14;
+  float gran = starFbm(dir3 + drift + vec3(warp));
+  float granNorm = clamp(gran * 0.5 + 0.5, 0.0, 1.0);
 
-	vec2 p = compensatedPlane * 0.5;
-	float fade		= pow( length( 2.0 * p ), 0.5 );
-	float fVal1		= 1.0 - fade;
-	float fVal2		= 1.0 - fade;
-	float dist	= length(p);
-	float viewBoost = mix(0.55, 1.0, facingCos);
-	
-	// Compute polar angle and compensate camera roll so the screen-space noise basis doesn't spin
-	float angle		= (atan( p.x, p.y ) - iCameraRoll)/6.2832;
-	float distPolar		= length(p);
-	vec3 coord		= vec3( angle, distPolar, time * 0.1 );
-	
-	float newTime1	= abs( snoise( coord + vec3( 0.0, -time * ( 0.35 + brightness * 0.001 ), time * 0.015 ), 15.0 ) );
-	float newTime2	= abs( snoise( coord + vec3( 0.0, -time * ( 0.15 + brightness * 0.001 ), time * 0.015 ), 45.0 ) );
-// Low-quality fallback halves the procedural octave count (2 vs 7). The loop
-// bound must stay a compile-time constant for GLSL ES 1.00; the renderer injects
-// `LOW_QUALITY` via the material's `defines` when the performance tier is low.
-#ifdef LOW_QUALITY
-	const int STAR_OCTAVES = 2;
-#else
-	const int STAR_OCTAVES = 7;
-#endif
-	for( int i=1; i<=STAR_OCTAVES; i++ ){
-		float power = pow( 2.0, float(i + 1) );
-		fVal1 += ( 0.5 / power ) * snoise( coord + vec3( 0.0, -time, time * 0.2 ), ( power * ( 10.0 ) * ( newTime1 + 1.0 ) ) );
-		fVal2 += ( 0.5 / power ) * snoise( coord + vec3( 0.0, -time, time * 0.2 ), ( power * ( 25.0 ) * ( newTime2 + 1.0 ) ) );
-	}
-	
-	float corona		= pow( fVal1 * max( 1.1 - fade, 0.0 ), 2.0 ) * 50.0;
-	corona			+= pow( fVal2 * max( 1.1 - fade, 0.0 ), 2.0 ) * 50.0;
-	corona			*= 1.2 - newTime1;
+  // Subtle darker convection lanes + bright faculae near the limb.
+  float surfaceMod = mix(0.86, 1.14, smoothstep(0.22, 0.82, granNorm));
+  float faculae = smoothstep(0.68, 0.92, granNorm) * (1.0 - photoMu) * 0.22;
 
-	vec3 starSphere	= vec3( 0.0 );
-	
-	vec2 sp = compensatedPlane * ( 2.0 - brightness );
-	float r = dot(sp,sp);
-	float f = (1.0 - sqrt(abs(1.0 - r))) / (r + 1e-6) + brightness * 0.5;
-	if( dist < radius ){
-		corona		*= pow( dist * invRadius, 24.0 );
-		vec2 compensatedLocal = compensatedPlane;
-		float rLocal = dot(compensatedLocal, compensatedLocal);
-		float fLocal = (1.0 - sqrt(abs(1.0 - rLocal))) / (rLocal + 1e-6) + brightness * 0.5;
-		vec2 newUv = vec2(compensatedLocal.x * fLocal, compensatedLocal.y * fLocal);
-		newUv += vec2( time, 0.0 );
-		
-		vec3 texSample 	= texture( iChannel0, newUv ).rgb;
-		float uOff		= ( texSample.g * brightness * 4.5 + time );
-		vec2 starUV		= newUv + vec2( uOff, 0.0 );
-		starSphere		= texture( iChannel0, starUV ).rgb;
-	}
-	
-	float starGlow	= min( max( 1.0 - dist * ( 1.0 - brightness ), 0.0 ), 1.0 );
-	corona *= hazeAttenuation;
-	float cappedHaze = min(hazeAttenuation, 1.0);
-	starGlow *= cappedHaze;
-	corona *= viewBoost;
-	starGlow *= viewBoost;
-	starSphere *= mix(0.7, 1.0, facingCos);
-	vec3 diskCore = vec3( f * ( 0.75 + brightness * 0.3 ) * orange ) + starSphere;
-	vec3 haloColor = corona * orange + starGlow * orangeRed;
-	vec3 attenuatedColor = (diskCore + haloColor) * boundaryAttenuation;
-	fragColor.rgb	= attenuatedColor;
-	// If a depth-core radius is provided, smoothly push alpha toward 1.0
-	// for regions inside that radius. This creates a stable opaque core
-	// that depth pre-passes can rely on without producing a hard seam.
-	float planeRadius = length(compensatedPlane);
-	float coreFade = 1.0;
-	if (iDepthCoreRadius > 0.0) {
-	  float edge = 0.02; // soft transition width in normalized plane space
-	  coreFade = smoothstep(iDepthCoreRadius + edge, iDepthCoreRadius, planeRadius);
-	}
-	fragColor.a		= mix(boundaryAttenuation, 1.0, coreFade);
-	
+  // Blackbody-inspired G-type solar palette (center white-gold -> mid yellow -> limb orange-red).
+  vec3 colCore = vec3(1.0, 0.98, 0.90);
+  vec3 colMid = vec3(1.0, 0.80, 0.38);
+  vec3 colLimb = vec3(0.96, 0.38, 0.08);
+  vec3 colCorona = vec3(1.0, 0.58, 0.16);
+
+  vec3 photoColor = mix(colLimb, colMid, smoothstep(0.0, 0.52, photoMu));
+  photoColor = mix(photoColor, colCore, smoothstep(0.38, 0.92, photoMu));
+  photoColor *= (limbDark * surfaceMod + faculae) * 1.45;
+
+  // Continuous chromosphere rim + soft exponential corona with gentle 3D streamers.
+  float coronaDist = max(radial - photoRadius * 0.92, 0.0);
+  float chromosphere = exp(-coronaDist * 16.0) * 0.72;
+  float innerCorona = exp(-coronaDist * 6.5) * 0.58;
+  float outerCorona = exp(-coronaDist * 3.0) * 0.24;
+
+  // Smooth low-frequency coronal streamers (no high-frequency aliasing).
+  float streamerNoise = starNoise3((dir3 * 1.2 + vec3(slowTime * 0.3, slowTime * 0.2, -slowTime * 0.25)) * 3.0);
+  float streamers = mix(0.84, 1.16, clamp(streamerNoise * 0.5 + 0.5, 0.0, 1.0));
+
+  float hazeStrength = clamp(iHazeParams.x, 0.0, 1.1);
+  float outerFade = smoothstep(1.0, 0.58, radial);
+  float coronaIntensity = (chromosphere + (innerCorona + outerCorona) * streamers * hazeStrength) * outerFade;
+  vec3 coronaColor = mix(colCorona, colMid, clamp(chromosphere * 1.2, 0.0, 1.0)) * coronaIntensity;
+
+  // Combine photosphere + corona smoothly; clamp HDR safely to prevent tone-mapper NaN/artifacts.
+  float bFeather = boundaryFeather(radial);
+  vec3 finalRgb = clamp((photoColor * insidePhoto + coronaColor) * bFeather, vec3(0.0), vec3(2.4));
+
+  // Opaque photosphere core, smoothly translucent corona fading to 0 at sphere rim.
+  float coreCutoff = iDepthCoreRadius > 0.0 ? min(iDepthCoreRadius, photoRadius) : photoRadius;
+  float coreFade = smoothstep(coreCutoff + 0.025, coreCutoff - 0.025, radial);
+  float coronaAlpha = clamp(coronaIntensity * 1.15 * bFeather, 0.0, 1.0);
+  float finalAlpha = clamp(max(coreFade, coronaAlpha), 0.0, 1.0);
+
 #ifdef DEPTH_PASS
-    // In the depth-only pass, write depth only for fragments inside the
-    // configured opaque core. Discard fragments outside the core so they
-    // do not write to the depth buffer.
-    if (coreFade < 0.5) discard;
-    // Emit a trivial color; the renderer will be configured to skip color
-    // writes for this material so only depth is affected.
-    fragColor = vec4(1.0, 1.0, 1.0, 1.0);
-    return;
+  if (coreFade < 0.5) discard;
+  fragColor = vec4(1.0, 1.0, 1.0, 1.0);
+  return;
 #endif
 
-// Premultiply RGB by alpha to match the material's premultipliedAlpha=true setting.
-// This ensures correct blending when composited with opaque geometry (e.g., planets),
-// preventing hard edges, halos, or incorrect occlusion artifacts.
-	fragColor.rgb *= fragColor.a;
+  if (finalAlpha <= 0.002) {
+    discard;
+  }
+
+  // Premultiply RGB by alpha to match premultipliedAlpha=true material blending.
+  fragColor = vec4(finalRgb * finalAlpha, finalAlpha);
 }
 
 void main() {
-	vec4 color = vec4(0.0);
-	mainImage(color, gl_FragCoord.xy);
-	gl_FragColor = color;
+  vec4 color = vec4(0.0);
+  mainImage(color, gl_FragCoord.xy);
+  gl_FragColor = color;
 }
