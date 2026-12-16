@@ -155,15 +155,17 @@ export interface CelestialEnvironmentConfig {
 
 export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
   starLight: {
-    color: '#ffd27a',
-    intensity: 1.2,
-    direction: { x: 0.2516, y: 0.1509, z: 0.956 },
-    distance: 30000,
+    color: '#ffd68a',
+    intensity: 1.35,
+    // Three-quarter side-lighting (star in upper-right sky) so planets show a
+    // sunlit terminator + ring shadow and foreground ships catch crisp key light.
+    direction: { x: -0.78, y: -0.24, z: 0.578 },
+    distance: 36000,
     ambientColor: '#1b2240',
-    ambientIntensity: 0.55,
-    fillColor: '#5c82cc',
-    fillIntensity: 0.3,
-    environmentIntensity: 0.45,
+    ambientIntensity: 0.5,
+    fillColor: '#668fd9',
+    fillIntensity: 0.36,
+    environmentIntensity: 0.48,
   },
   skysphere: {
     textureKey: 'richBlueNebulae',
@@ -174,59 +176,47 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
     {
       id: 'gasGiantPrime',
       textureKey: 'gasGiant12',
-      radius: 1800,
-      position: { x: -3200, y: 380, z: -5600 },
-      tilt: { x: 0.1, y: 0.35, z: 0 },
+      radius: 2600,
+      position: { x: -6800, y: 850, z: -11800 },
+      // ~24 deg Saturn-like axial tilt so the ring plane opens cleanly in default view.
+      tilt: { x: 0.42, y: 0.35, z: -0.18 },
       rotation: {
         axis: { x: 0, y: 1, z: 0 },
         speed: 0.012,
         offset: 0.6,
       },
       emissiveBoost: 0.005,
-      rimStrength: 0.3,
-      rimColor: '#ffaa44',
-      atmosphereStrength: 0.55,
-      atmosphereColor: '#ffb066',
-      atmosphereFalloff: 2.6,
+      rimStrength: 0.32,
+      rimColor: '#ffba66',
+      atmosphereStrength: 0.58,
+      atmosphereColor: '#ffb870',
+      atmosphereFalloff: 2.8,
       rings: {
-        innerRadius: 2200,
-        outerRadius: 3800,
-        // Move from a warm tint toward a neutral/desaturated grey to match the
-        // photographic reference (more visible without relying on bloom).
-        color: '#9e9e9e',
-        // Higher baseline opacity and modest brightness to make bands readable
-        // without relying on bloom highlights.
-        opacity: 0.85,
+        // Saturn-like proportions: 1.25 Rp inner to 2.27 Rp outer.
+        innerRadius: 3250,
+        outerRadius: 5900,
+        // Warm icy-silicate neutral so sunlit ring bands read clearly under key light.
+        color: '#b8b0a4',
+        opacity: 0.88,
         rotationSpeed: 0.001,
-        // Artist-tweakable appearance values for icy, reflective-looking rings
-        // Slightly reduce overall brightness so the banding contrast reads
-        // as grooves rather than blown-out highlights.
-        brightness: 0.95,
-        // Keep a noticeable fresnel highlight but bias it slightly higher
-        // so rim catch highlights remain visible in side-lit views.
+        brightness: 1.05,
         fresnelStrength: 1.8,
-        // Subtle tint toward neutral; keep small tint mix so the ring stays
-        // mostly grey but can be nudged by artists if desired.
-        tintColor: '#bfbfbf',
-        tintMix: 0.12,
-        // By default rings are visible; artists can opt into bloom-only.
+        tintColor: '#d8cfc2',
+        tintMix: 0.18,
         bloomOnly: false,
-        // Procedural banding tuned to a dense concentric pattern
-        bandFrequency: 380.0,
+        bandFrequency: 180.0,
         bandStrength: 0.9,
         bandNoiseScale: 0.45,
         bandDarkness: 0.78,
-        // Strong shadowing to give the ring a deep silhouette under the
-        // planet; penumbra widened for a smooth soft edge.
         shadowStrength: 0.95,
-        penumbra: 0.06,
+        penumbra: 0.05,
       },
     },
     {
       id: 'iceCompanion',
       textureKey: 'icePlanet1',
-      radius: 620,
-      position: { x: 4200, y: -540, z: -4300 },
+      radius: 520,
+      position: { x: 3400, y: -1400, z: -9600 },
       tilt: { x: 0.22, y: -0.15, z: 0 },
       rotation: {
         axis: { x: 0, y: 1, z: 0 },
@@ -234,9 +224,9 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
         offset: -0.4,
       },
       emissiveBoost: 0.0005,
-      rimStrength: 0.2,
+      rimStrength: 0.22,
       rimColor: '#aaccff',
-      atmosphereStrength: 0.4,
+      atmosphereStrength: 0.42,
       atmosphereColor: '#9fd0ff',
       atmosphereFalloff: 3.2,
     },
@@ -260,28 +250,26 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
     },
   ],
   // Default star disk settings — tune here to change size/opacity/position globally
-  // At starLight.distance = 30000 and CAMERA_DEFAULTS.fov = 55, radius 8500 makes the
-  // star clearly larger than the foreground gas giant while leaving the ships in dark
-  // space, keeping the near surface (21500) well beyond the planets/arena and far surface
-  // (38500) inside Skysphere (45000).
+  // At starLight.distance = 36000 and CAMERA_DEFAULTS.fov = 55, radius 2400 gives a
+  // physically grounded ~7.6 deg angular diameter (vs ~33 deg previously), keeping
+  // near surface (33600) well beyond the planets/arena and far surface (38400) inside
+  // Skysphere (45000).
   starDisk: {
-    size: 8500,
-    opacity: 0.9,
+    size: 2400,
+    opacity: 0.92,
     distanceMultiplier: 1.0,
     haze: {
       taperStrength: 0.85,
       edgeFadeThreshold: 0.3,
-      edgeExponent: 2.0,
+      edgeExponent: 2.2,
     },
     boundary: {
-      featherStart: 0.88,
-      featherExponent: 2.4,
+      featherStart: 0.82,
+      featherExponent: 2.6,
       alphaFloor: 0.02,
     },
-    // Normalized radius for the opaque core used for depth occlusion. A
-    // conservative default derived from boundary.featherStart ensures the
-    // depth pass hides the star's interior while preserving the halo.
-    depthCoreRadius: 0.76,
+    // Normalized radius for the opaque core used for depth occlusion.
+    depthCoreRadius: 0.74,
   },
   features: {
     skysphere: true,
