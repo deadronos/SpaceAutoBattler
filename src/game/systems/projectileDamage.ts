@@ -52,6 +52,24 @@ export function getDamageBuffers(state: GameState): ProjectileDamageBuffers {
   return buffers;
 }
 
+export const AOE_FALLOFF_MIN_MULTIPLIER = 0.25;
+
+/**
+ * Computes the radial splash damage multiplier for an AoE detonation.
+ *
+ * Uses a linear falloff from 1.0 at the detonation origin down to a floor of
+ * `AOE_FALLOFF_MIN_MULTIPLIER` (0.25) at the outer edge (`distance === radius`).
+ *
+ * @param {number} distance - Distance from detonation origin to target.
+ * @param {number} radius - AoE radius.
+ * @returns {number} Damage multiplier in [AOE_FALLOFF_MIN_MULTIPLIER, 1].
+ */
+export function computeAoeFalloffMultiplier(distance: number, radius: number): number {
+  if (radius <= 0 || distance <= 0) return 1;
+  const normalizedDistance = Math.min(1, distance / radius);
+  return Math.max(AOE_FALLOFF_MIN_MULTIPLIER, 1 - normalizedDistance);
+}
+
 /**
  * Result of applying projectile damage.
  */
@@ -69,6 +87,8 @@ export interface ProjectileDamageOutcome {
  * @param {ShipEntity} ship - The ship that was hit.
  * @param {ShipEntity[]} ships - List of all ships (for context).
  * @param {Map<number, ShipEntity>} shipsById - Lookup map for ships.
+ * @param {ProjectileDamageBuffers} buffers - Per-state reusable damage buffers.
+ * @param {number} [damageMultiplier=1] - Optional damage multiplier (e.g., radial AoE falloff).
  * @returns {ProjectileDamageOutcome} The outcome of the damage application.
  */
 export function applyProjectileDamage(
@@ -78,11 +98,13 @@ export function applyProjectileDamage(
   ships: ShipEntity[],
   shipsById: Map<number, ShipEntity>,
   buffers: ProjectileDamageBuffers,
+  damageMultiplier = 1,
 ): ProjectileDamageOutcome {
   const projectileCategory =
     projectile.projectile.category ?? resolveProjectileCategory(projectile.projectile.bulletType);
+  const scaledDamage = projectile.projectile.damage * Math.max(0, damageMultiplier);
   const damageResult = calculateEffectiveDamage(
-    projectile.projectile.damage,
+    scaledDamage,
     projectile.projectile.damageType,
     ship.ship.shield,
     ship.ship.armor,

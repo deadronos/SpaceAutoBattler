@@ -75,14 +75,14 @@ export const CORVETTE_STATS: ShipStats = {
       maxPitch: Math.PI * 0.4,
     }),
     createPointDefenseTurret(new Vector3(0, 0.38, 0.4), {
-      damage: 4,
+      damage: 3,
       range: 240,
       minYaw: -Math.PI * 0.75,
       maxYaw: Math.PI * 0.75,
     }),
     createMissileTurret(new Vector3(0, 0.22, -1.05), {
-      damage: 18,
-      fireRate: 2.6,
+      damage: 15,
+      fireRate: 3.0,
       projectileSpeed: 92,
       range: 520,
       minYaw: -Math.PI * 0.5,

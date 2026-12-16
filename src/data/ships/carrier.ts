@@ -97,8 +97,8 @@ export const CARRIER_STATS: ShipStats = {
       maxPitch: Math.PI * 0.55,
     }),
     createMissileTurret(new Vector3(0, 0.4, -1.8), {
-      damage: 22,
-      fireRate: 2.6,
+      damage: 18,
+      fireRate: 3.1,
       projectileSpeed: 94,
       range: 660,
       minYaw: -Math.PI * 0.35,

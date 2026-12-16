@@ -1,7 +1,8 @@
 # Game Balance Report (current)
 
 Date: 2026-10-13 (progression sections updated 2026-12-09 after issue #748;
-destroyer rebalance applied 2026-12-09 for #752)
+destroyer rebalance applied 2026-12-09 for #752; Epic #815 balance pass &
+`balance:matrix` harness applied 2026-12-16 for #793–#797)
 
 This is the canonical, code-grounded balance snapshot for SpaceAutoBattler. It
 supersedes the versioned reports in `docs/gamebalance-report-*.md`, which were
@@ -63,10 +64,10 @@ are computed from unrounded components.
 | Hull      | maxHp | maxShield | Regen | Speed | Primary DPS | antiFighter | antiCapital | antiProjectile | any   | Total raw DPS | Durability | TTK proxy |
 | --------- | ----- | --------- | ----- | ----- | ----------- | ----------- | ----------- | -------------- | ----- | ------------- | ---------- | --------- |
 | Fighter   | 40    | 43        | 7.0   | 90    | 8.89        | 6.11        | 5.78        | 0.00           | 0.00  | 20.78         | 83         | 4.00      |
-| Corvette  | 75    | 104       | 11.5  | 45    | 10.00       | 19.00       | 0.00        | 11.43          | 6.92  | 47.35         | 179        | 3.78      |
-| Frigate   | 120   | 123       | 12.0  | 12    | 10.67       | 13.94       | 0.00        | 14.29          | 20.48 | 59.37         | 243        | 4.09      |
-| Destroyer | 250   | 300       | 15.0  | 10    | 16.67       | 33.50       | 31.09       | 0.00           | 15.71 | 96.97         | 550        | 5.67      |
-| Carrier   | 320   | 255       | 13.0  | 7     | 12.73       | 31.20       | 13.85       | 0.00           | 8.46  | 66.23         | 575        | 8.68      |
+| Corvette  | 75    | 104       | 11.5  | 45    | 10.00       | 19.00       | 0.00        | 7.50           | 5.00  | 41.50         | 179        | 4.31      |
+| Frigate   | 120   | 123       | 12.0  | 12    | 10.67       | 13.94       | 0.00        | 10.00          | 20.00 | 54.61         | 243        | 4.45      |
+| Destroyer | 250   | 300       | 15.0  | 10    | 16.67       | 33.50       | 31.09       | 0.00           | 13.75 | 95.00         | 550        | 5.79      |
+| Carrier   | 320   | 255       | 13.0  | 7     | 12.73       | 31.20       | 13.85       | 0.00           | 5.81  | 63.58         | 575        | 9.04      |
 
 Derivation notes (all `damage / fireRate`):
 
@@ -75,21 +76,21 @@ Derivation notes (all `damage / fireRate`):
   (antiFighter). Durability `40 + 43 = 83`.
 - **Corvette** (`src/data/ships/corvette.ts`): primary `12 / 1.2 = 10.00`;
   2× laser `2 × 6 / 1.0 = 12.00` plus beam `14 / 2.0 = 7.00` = `19.00`
-  antiFighter; PD `4 / 0.35 = 11.43` antiProjectile; missile
-  `18 / 2.6 = 6.92` any. Durability `75 + 104 = 179`.
+  antiFighter; PD `3 / 0.40 = 7.50` antiProjectile; missile
+  `15 / 3.0 = 5.00` any. Durability `75 + 104 = 179`.
 - **Frigate** (`src/data/ships/frigate.ts`): primary `16 / 1.5 = 10.67`;
   laser `8 / 1.2 = 6.67` plus beam `16 / 2.2 = 7.27` = `13.94` antiFighter;
-  PD `5 / 0.35 = 14.29` antiProjectile; 2× plasma `2 × 8 / 1.2 = 13.33` plus
-  missile `20 / 2.8 = 7.14` = `20.48` any. Durability `120 + 123 = 243`.
+  PD `4 / 0.40 = 10.00` antiProjectile; 2× plasma `2 × 8 / 1.2 = 13.33` plus
+  missile `16 / 2.4 = 6.67` = `20.00` any. Durability `120 + 123 = 243`.
 - **Destroyer** (`src/data/ships/destroyer.ts`): primary `30 / 1.8 = 16.67`;
   6× laser (`2 × 8 / 1.6` + `4 × 8 / 2.0` = `26.00`) plus beam
   `18 / 2.4 = 7.50` = `33.50` antiFighter; 2× heavy `2 × 10 / 1.4 = 14.29`
   plus 2× torpedo `2 × 42 / 5.0 = 16.80` = `31.09` antiCapital; 2× missile
-  `2 × 22 / 2.8 = 15.71` any. Durability `250 + 300 = 550`.
+  `2 × 22 / 3.2 = 13.75` any. Durability `250 + 300 = 550`.
 - **Carrier** (`src/data/ships/carrier.ts`): primary `28 / 2.2 = 12.73`;
   4× laser `4 × 9 / 1.5 = 24.00` plus beam `18 / 2.5 = 7.20` = `31.20`
   antiFighter; 2× ion `2 × 9 / 1.3 = 13.85` antiCapital; missile
-  `22 / 2.6 = 8.46` any. Durability `320 + 255 = 575`. Launched fighters are
+  `18 / 3.1 = 5.81` any. Durability `320 + 255 = 575`. Launched fighters are
   not counted in these gun-DPS figures; each carrier's lifetime sorties are
   capped by `CARRIER_LAUNCH_CONFIG.reserve` (18).
 
@@ -138,8 +139,8 @@ factory or derived from `PROJECTILE_CONFIG[bulletType].category` in
 | -------------------------- | ------ | -------- | ----- | ----- | ------------------ | -------- | -------------- | ---------------------------------------------------------------------------------------------- |
 | `createPlasmaTurret`       | 8      | 1.2      | 6.67  | 260   | `bullet:plasma`    | bullet   | any            | none (frigate uses defaults)                                                                   |
 | `createLaserTurret`        | 8      | 1.2      | 6.67  | 260   | `bullet:laser`     | bullet   | antiFighter    | corvette `6/1.0`; destroyer `8/1.6` (×2) and `8/2.0` (×4); carrier `9/1.5`                     |
-| `createPointDefenseTurret` | 5      | 0.35     | 14.29 | 280   | `bullet:flak`      | bullet   | antiProjectile | corvette `damage: 4` (fireRate stays at factory `0.35`)                                        |
-| `createMissileTurret`      | 20     | 2.8      | 7.14  | 560   | `missile:light`    | missile  | any            | corvette `18/2.6`; destroyer `22` (fireRate stays `2.8`); carrier `22/2.6`                     |
+| `createPointDefenseTurret` | 4      | 0.40     | 10.00 | 280   | `bullet:flak`      | bullet   | antiProjectile | corvette `damage: 3` (fireRate stays at factory `0.40`)                                        |
+| `createMissileTurret`      | 16     | 2.4      | 6.67  | 560   | `missile:light`    | missile  | any            | corvette `15/3.0`; destroyer `22/3.2`; carrier `18/3.1`                                        |
 | `createBeamTurret`         | 16     | 2.2      | 7.27  | 320   | `beam:laser`       | beam     | antiFighter    | fighter `11/1.8`; corvette `14/2.0`; destroyer `18/2.4`; carrier `18/2.5`                      |
 | `createIonTurret`          | 9      | 1.3      | 6.92  | 460   | `bullet:ion`       | bullet   | antiCapital    | none (carrier uses defaults)                                                                   |
 | `createHeavyTurret`        | 10     | 1.4      | 7.14  | 580   | `bullet:plasma`    | bullet   | antiCapital    | none (destroyer uses defaults)                                                                 |
@@ -219,37 +220,24 @@ lever to turn. **Except for finding 3, which was applied in #752** (see
 [Applied destroyer rebalance](#applied-destroyer-rebalance-752)), no lever below
 is applied: they remain proposals for a separate, human-approved balance pass.
 
-### 1. Point-defense dominance (high)
+### 1. Point-defense dominance (applied in #793)
 
 - **Source**: `createPointDefenseTurret` (`src/data/ships/turret-factory.ts:43-61`);
   frigate loadout `src/data/ships/frigate.ts:63`; corvette override
   `src/data/ships/corvette.ts:77-82`.
-- **Observed**: factory PD `5 / 0.35 ≈ 14.29` raw DPS at `range 280`, which is
-  **higher than the frigate's own primary** (10.67) and its plasma turret DPS
-  (6.67). The corvette's PD override (`damage: 4`) still yields `11.43`, close
-  to its `12.00` twin-laser output. PD is the only `antiProjectile` turret
-  (`src/game/systems/turrets.ts:54`), so it both out-DPSes primaries and
-  intercepts incoming fire.
-- **Risk**: Fighters (total 20.78) face a single PD turret worth ~14.29 DPS that
-  also shoots down their torpedoes. PD double-dips offense and defense, which
-  narrows composition variety toward massed fighter swarms.
-- **Lever**: raise `createPointDefenseTurret.fireRate` (e.g. `0.35 → 0.45`) or
-  lower its `damage`; keep the `antiProjectile` role intact.
+- **Applied**: `createPointDefenseTurret` tuned to `damage: 4`, `fireRate: 0.40`
+  (`10.00` raw DPS, below frigate primary `10.67`); corvette override tuned to
+  `damage: 3` (`7.50` raw DPS, below corvette primary `10.00`). Bounds locked in
+  `test/vitest/ship-balance-pd-missile.spec.ts`.
 
-### 2. Torpedo AOE multi-kill (medium)
+### 2. Torpedo AOE multi-kill (applied in #794)
 
-- **Source**: `'torpedo:standard'` `aoeRadius: 12`
-  (`src/config/projectiles.ts:84-93`, radius on line 92); destroyer torpedo
-  `damage: 42` (`src/data/ships/turret-factory.ts:142`); fighter torpedo
-  `damage: 26` (`src/data/ships/fighter.ts:23`).
-- **Observed**: a `12`-unit AOE radius combined with 42 damage (destroyer) or 26
-  damage (fighter) hits every hull inside the blast. A fighter has 40 HP, so a
-  single destroyer torpedo can destroy clustered light hulls outright.
-- **Risk**: Clustered formations suffer disproportionate losses, incentivising
-  degenerate over-spacing rather than tactical positioning, and producing
-  "one-shot" outcomes that read as unfair.
-- **Lever**: reduce `aoeRadius` (e.g. `12 → 8`) and/or torpedo `damage`; both
-  are single constants in the cited files.
+- **Source**: `'torpedo:standard'` `aoeRadius: 8` (`src/config/projectiles.ts`),
+  radial falloff in `src/game/systems/projectileDamage.ts` &
+  `src/game/systems/projectileCollisions.ts`.
+- **Applied**: `aoeRadius` reduced `12 → 8` and linear radial falloff
+  `max(0.25, 1 - min(1, distance / radius))` applied to AoE splash targets
+  (direct hits remain 100%). Verified in `test/vitest/torpedo-aoe-falloff.spec.ts`.
 
 ### 3. Destroyer raw DPS + shield sustain (applied in #752)
 
@@ -269,37 +257,21 @@ is applied: they remain proposals for a separate, human-approved balance pass.
   [Applied destroyer rebalance](#applied-destroyer-rebalance-752); the bounds
   are locked by `test/vitest/ship-balance-destroyer.spec.ts`.
 
-### 4. Missile burst (medium)
+### 4. Missile burst (applied in #795)
 
-- **Source**: `createMissileTurret` default `20 / 2.8`
-  (`src/data/ships/turret-factory.ts:69-70`); corvette override `18 / 2.6`
-  (`src/data/ships/corvette.ts:84-85`); carrier override `22 / 2.6`
-  (`src/data/ships/carrier.ts:100-101`).
-- **Observed**: missile DPS is modest (6.92–8.46), but each shot is a single
-  18–22 damage packet with homing (`missile:light`, `src/config/projectiles.ts:75-83`)
-  and `armingTime: 1.2`. Corvette and carrier missiles fire on a 2.6s cooldown.
-- **Risk**: A 22-damage homing packet is a large fraction of a fighter's 83
-  durability, so missile volleys create burst spikes that can strip shields or
-  kill light hulls before counter-play, compressing the decision window.
-- **Lever**: lower missile `damage` (e.g. 20 → 16) or lengthen `fireRate`
-  (2.8 → 3.2); the corvette/carrier overrides are the highest-value targets.
+- **Source**: `createMissileTurret` (`src/data/ships/turret-factory.ts`),
+  corvette (`src/data/ships/corvette.ts`), carrier (`src/data/ships/carrier.ts`),
+  destroyer (`src/data/ships/destroyer.ts`).
+- **Applied**: `createMissileTurret` default `16 / 2.4` (`6.67` DPS), corvette
+  `15 / 3.0` (`5.00` DPS), carrier `18 / 3.1` (`5.81` DPS), destroyer `22 / 3.2`
+  (`6.88` DPS). Bounds locked in `test/vitest/ship-balance-pd-missile.spec.ts`.
 
-### 5. AI brawler oscillation (low-medium)
+### 5. AI brawler oscillation (applied in #796)
 
-- **Source**: `AI_PROFILES.brawler` (`src/game/aiProfiles.ts:165-184`):
-  `desiredRange: [120, 220]`, `aggression: 0.9`, `patience: 0.3`.
-  Opening-salvo boost: `openingSalvoDuration: 30`,
-  `openingSalvoAggressionBoost: 1.2` (`src/game/config/aiConfig.ts:95-96`).
-- **Observed**: the highest aggression (0.9) paired with the lowest patience
-  (0.3) of any profile, applied to a narrow 100-unit standoff band, and further
-  amplified by the 1.2× opening-salvo aggression boost for the first 30 seconds.
-  `brawler` is the default profile for corvette and frigate
-  (`src/game/aiProfiles.ts:263-269`). The module's own header documents this
-  exact combination as an oscillation recipe (`src/game/aiProfiles.ts:131-135`).
-- **Risk**: approach/retreat cycling ("bobbing") and heading oscillation reduce
-  combat feel and can make ships disengage unintentionally.
-- **Lever**: reduce `aggression` (0.9 → 0.75–0.8) or raise `patience`
-  (0.3 → 0.4–0.45); validate with the harness before shipping.
+- **Source**: `AI_PROFILES.brawler` (`src/game/aiProfiles.ts`).
+- **Applied**: `aggression: 0.9 → 0.78`, `patience: 0.3 → 0.45` (widening the
+  hysteresis band and intent lock window from 24 to 33 ticks). Verified in
+  `test/vitest/ai-brawler-stability.spec.ts`.
 
 ### 6. Progression amplification (monitor)
 
@@ -337,14 +309,12 @@ Unchanged from v2.0.5g: torpedo `aoeRadius: 12`, PD `fireRate: 0.35`, and
 `brawler` `aggression: 0.9` / `patience: 0.3`. The destroyer `shieldRegen` that
 was `24.0` in v2.0.5g is now `15.0` (applied in #752).
 
-## Deterministic validation plan (proposed — not implemented here)
+## Deterministic validation harness (`pnpm run balance:matrix`, #797)
 
-These are **proposed validation runs, not implemented in this task**. The harness
-exists at `test/support/aiScenarioHarness.ts` and is deterministic: identical
-`seed` + config produce identical decision logs
-(`runAIScenario`, lines 101-373; `collectTestMetrics`, exported line 375). Per
-the harness docs, use `SeededRng` seeds and reset module-level temp RNGs (the
-harness already does this at lines 156-170).
+All six scenarios below are implemented in `scripts/balance/scenarios.ts` and
+run via `pnpm run balance:matrix` (`scripts/balance/run-matrix.ts`, tested by
+`test/vitest/balance-matrix.spec.ts`). Use `--seeds <n>`, `--seed <base>`,
+`--scenario <name>`, and `--json` for before/after tuning comparisons.
 
 Proposed scenarios (each run across many seeds, e.g. 100-500, and compared
 before/after any tuning):
