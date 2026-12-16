@@ -89,7 +89,7 @@ export const PROJECTILE_CONFIG: Record<string, ProjectileConfigItem> = {
     visualMultiplier: 1.15,
     homing: { turnRate: Math.PI / 3, lead: true },
     armingTime: 0.8,
-    aoeRadius: 12,
+    aoeRadius: 8,
   },
   'beam:laser': {
     category: 'beam',

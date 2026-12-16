@@ -7,6 +7,7 @@ import { buildSpatialHash, clearSpatialHash, querySpatialHash } from '../utils/s
 import { ensureInterruptState, getInterruptQueue } from './decision/interrupts.js';
 import {
   applyProjectileDamage,
+  computeAoeFalloffMultiplier,
   getDamageBuffers,
   type ProjectileDamageBuffers,
 } from './projectileDamage.js';
@@ -106,7 +107,16 @@ function applyAoeDamage(
     if (ship.ship.team === projectile.projectile.team) continue;
     const distance = ship.transform.position.distanceTo(origin);
     if (distance > radius) continue;
-    const outcome = applyProjectileDamage(state, projectile, ship, ships, shipsById, buffers);
+    const falloffMultiplier = computeAoeFalloffMultiplier(distance, radius);
+    const outcome = applyProjectileDamage(
+      state,
+      projectile,
+      ship,
+      ships,
+      shipsById,
+      buffers,
+      falloffMultiplier,
+    );
     if (outcome.destroyed) {
       toRemove.add(ship);
     }
