@@ -19,6 +19,7 @@ SpaceAutoBattler uses **pnpm** and **Vite Plus (`vp`)** for builds, bundling, li
 
 - **Dev boot smoke**: `pnpm run smoke:dev` (`scripts/smoke-dev.mjs`)
 - **AI frame budget**: `pnpm run perf:ai-budget` (also part of `pnpm run test:ci`)
+- **Balance matrix**: `pnpm run balance:matrix` (`scripts/balance/run-matrix.ts`; supports `--seeds <n>`, `--seed <n>`, `--scenario <name>`, `--json`)
 - **Asset compression check**: `pnpm run assets:compress:check` (compress with `pnpm run assets:compress`)
 - **Release version sync**: `pnpm run version:check` (`scripts/check-version.mjs`)
 
