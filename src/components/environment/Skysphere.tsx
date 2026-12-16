@@ -35,12 +35,15 @@ interface SkysphereProps {
   radius?: number;
   /** Overall opacity of the skysphere */
   opacity?: number;
+  /** Optional multiplicative tint color applied to the skysphere material */
+  color?: string;
 }
 
 export const Skysphere = memo(function Skysphere({
   textureKey,
   radius = 50000,
   opacity = 1.0,
+  color = '#ffffff',
 }: SkysphereProps): React.ReactElement {
   const qualityPreset = useUiStore((s) => s.qualityPreset);
   const detectedQualityTier = useUiStore((s) => s.detectedQualityTier);
@@ -60,6 +63,7 @@ export const Skysphere = memo(function Skysphere({
       <sphereGeometry args={[1, 64, 32]} />
       <meshBasicMaterial
         map={texture}
+        color={color}
         side={BackSide} // Render inside of sphere
         transparent={opacity < 1.0}
         opacity={opacity}
