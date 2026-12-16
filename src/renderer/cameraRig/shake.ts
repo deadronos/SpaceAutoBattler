@@ -6,6 +6,7 @@
  * component. Everything here is arithmetic on the passed-in state object: no
  * randomness, no module-level state, and no simulation writes.
  */
+import type { ShipHull } from '../../types/index.js';
 
 /** Maximum accumulated trauma (classic 0..1 trauma model). */
 export const TRAUMA_MAX = 1;
@@ -70,6 +71,27 @@ export function createTraumaState(): TraumaState {
 export const TRAUMA_DISTANCE_NEAR = 200;
 /** Distance (world units) beyond which explosions impart zero camera trauma. */
 export const TRAUMA_DISTANCE_FAR = 2500;
+/** Base camera trauma impulse for a destroyer kill. */
+export const CAPITAL_KILL_TRAUMA_DESTROYER = 0.55;
+/** Base camera trauma impulse for a carrier kill. */
+export const CAPITAL_KILL_TRAUMA_CARRIER = 0.9;
+
+/**
+ * Computes a differentiated camera trauma impulse for capital-ship kills
+ * (`destroyer` and `carrier`), attenuated by distance from the active camera.
+ * Non-capital hulls return `0`.
+ */
+export function computeCapitalKillTrauma(hull: ShipHull, distance?: number): number {
+  let base = 0;
+  if (hull === 'destroyer') {
+    base = CAPITAL_KILL_TRAUMA_DESTROYER;
+  } else if (hull === 'carrier') {
+    base = CAPITAL_KILL_TRAUMA_CARRIER;
+  }
+  if (base <= 0) return 0;
+  const attenuation = explosionDistanceAttenuation(distance);
+  return clamp01(base * attenuation);
+}
 
 export interface PositionLike {
   readonly x: number;
