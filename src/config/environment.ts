@@ -250,12 +250,12 @@ export const CELESTIAL_ENVIRONMENT: CelestialEnvironmentConfig = {
     },
   ],
   // Default star disk settings — tune here to change size/opacity/position globally
-  // At starLight.distance = 36000 and CAMERA_DEFAULTS.fov = 55, radius 2400 gives a
-  // physically grounded ~7.6 deg angular diameter (vs ~33 deg previously), keeping
-  // near surface (33600) well beyond the planets/arena and far surface (38400) inside
+  // At starLight.distance = 36000 and CAMERA_DEFAULTS.fov = 55, radius 4800 gives a
+  // prominent ~8 deg photosphere (54% core) + ~15 deg corona halo, keeping the near
+  // surface (31200) well beyond the planets/arena and far surface (40800) inside
   // Skysphere (45000).
   starDisk: {
-    size: 2400,
+    size: 4800,
     opacity: 0.92,
     distanceMultiplier: 1.0,
     haze: {
