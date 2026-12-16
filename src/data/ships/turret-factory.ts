@@ -46,8 +46,8 @@ export function createPointDefenseTurret(
 ): TurretSpec {
   return {
     offset,
-    damage: 5,
-    fireRate: 0.35,
+    damage: 4,
+    fireRate: 0.4,
     projectileSpeed: 240,
     range: 280,
     // Flak carries the proximity fuse + AoE payload used by point defense.
@@ -67,8 +67,8 @@ export function createMissileTurret(
 ): TurretSpec {
   return {
     offset,
-    damage: 20,
-    fireRate: 2.8,
+    damage: 16,
+    fireRate: 2.4,
     projectileSpeed: 94,
     range: 560,
     bulletType: 'missile:light',

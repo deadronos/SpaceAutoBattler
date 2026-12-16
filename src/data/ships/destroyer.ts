@@ -119,6 +119,7 @@ export const DESTROYER_STATS: ShipStats = {
     createTorpedoTurret(new Vector3(-1.8, 0.25, -1.4)),
     createMissileTurret(new Vector3(1.2, 0.35, -1.8), {
       damage: 22,
+      fireRate: 3.2,
       projectileSpeed: 96,
       range: 660,
       minYaw: -Math.PI * 0.4,
@@ -126,6 +127,7 @@ export const DESTROYER_STATS: ShipStats = {
     }),
     createMissileTurret(new Vector3(-1.2, 0.35, -1.8), {
       damage: 22,
+      fireRate: 3.2,
       projectileSpeed: 96,
       range: 660,
       minYaw: -Math.PI * 0.4,
