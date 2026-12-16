@@ -1,5 +1,6 @@
 import type { GameState, ShipEntity } from '../../../types/index.js';
 import { repairSubsystems, getSubsystemMultiplier } from '../../progression.js';
+import { ensureShipShieldArcs, regenDirectionalShields } from '../../combat/directionalShields.js';
 
 const MUZZLE_FLASH_LIFETIME = 0.25;
 
@@ -21,7 +22,15 @@ export function updateShipLifecycle(state: GameState, ship: ShipEntity, delta: n
   const regenMultiplier = getSubsystemMultiplier('shields', ship.ship.subsystems.shields.status);
   const regen = (ship.ship.shieldRegen ?? 0) * regenMultiplier;
   if (regen > 0 && ship.ship.shield < ship.ship.maxShield) {
-    ship.ship.shield = Math.min(ship.ship.maxShield, ship.ship.shield + regen * delta);
+    const arcs = ensureShipShieldArcs(ship);
+    if (arcs) {
+      ship.ship.shield = Math.min(
+        ship.ship.maxShield,
+        regenDirectionalShields(arcs, regen * delta),
+      );
+    } else {
+      ship.ship.shield = Math.min(ship.ship.maxShield, ship.ship.shield + regen * delta);
+    }
   }
 
   if (ship.muzzleFlashes && ship.muzzleFlashes.length) {
