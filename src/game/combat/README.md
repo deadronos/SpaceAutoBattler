@@ -4,13 +4,17 @@ Core damage calculation and combat-related utilities.
 
 ## Combat Files
 
-| File                     | Purpose                                                             |
-| ------------------------ | ------------------------------------------------------------------- |
-| **damage.ts**            | Damage calculation including armor, shields, and armor penetration  |
-| **damageMath.ts**        | Pure per-component damage math (breaks results down by component)   |
-| **damageApplication.ts** | Applies calculated damage to a ship entity and invokes callbacks    |
-| **aiming.ts**            | Aiming/targeting helpers (ship velocity extraction, intercept math) |
-| **ballisticLead.ts**     | Pure, zero-allocation first-order ballistic intercept solver        |
+| File                      | Purpose                                                             |
+| ------------------------- | ------------------------------------------------------------------- |
+| **damage.ts**             | Damage calculation including armor, shields, and armor penetration  |
+| **damageMath.ts**         | Pure per-component damage math (breaks results down by component)   |
+| **damageApplication.ts**  | Applies calculated damage to a ship entity and invokes callbacks    |
+| **aiming.ts**             | Aiming/targeting helpers (ship velocity extraction, intercept math) |
+| **ballisticLead.ts**      | Pure, zero-allocation first-order ballistic intercept solver        |
+| **directionalShields.ts** | 4-quadrant directional shield arcs for capital hulls                |
+| **firingArc.ts**          | Forward primary-weapon firing cone checks                           |
+| **lineOfSight.ts**        | Pure, zero-allocation ray-vs-sphere hull occlusion helpers          |
+| **salvoAndBoost.ts**      | Weapon salvo/reload state machine and fighter afterburner capacitor |
 
 ## Damage System
 
