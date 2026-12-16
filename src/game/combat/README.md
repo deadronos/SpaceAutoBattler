@@ -10,6 +10,7 @@ Core damage calculation and combat-related utilities.
 | **damageMath.ts**        | Pure per-component damage math (breaks results down by component)   |
 | **damageApplication.ts** | Applies calculated damage to a ship entity and invokes callbacks    |
 | **aiming.ts**            | Aiming/targeting helpers (ship velocity extraction, intercept math) |
+| **ballisticLead.ts**     | Pure, zero-allocation first-order ballistic intercept solver        |
 
 ## Damage System
 

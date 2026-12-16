@@ -3,9 +3,12 @@ import type { GameState, ShipEntity } from '../../../types/index.js';
 import { recordShotHelper } from '../../metrics.js';
 import { fireProjectile } from '../projectiles.js';
 import type { ShipDecision } from './aiExecutor.js';
-import { TEMP_DIR, TEMP_REL_POS } from './sharedTemps.js';
-import { computeInterceptHeadingVector } from '../../combat/aiming.js';
+import { TEMP_DIR, TEMP_POS, TEMP_REL_POS } from './sharedTemps.js';
+import { getShipVelocity } from '../../combat/aiming.js';
+import { computeInterceptPoint, shouldUseBallisticLead } from '../../combat/ballisticLead.js';
 import { PRIMARY_WEAPON_ARC_COS } from '../../combat/firingArc.js';
+import { resolveProjectileInfo } from '../../../utils/projectileInfo.js';
+import { TEMP_TARGET_VEL } from '../../../utils/tempVectors.js';
 import { getForwardFromQuaternion } from '../../../utils/vector.js';
 
 function isFiniteVector(v: Vector3): boolean {
@@ -24,7 +27,20 @@ function resolveAimDirection(
   out: Vector3,
 ): Vector3 {
   if (target) {
-    computeInterceptHeadingVector(ship, target, out);
+    const info = resolveProjectileInfo(ship.ship.bulletType);
+    if (shouldUseBallisticLead(info.category, ship.ship.projectileSpeed) && !info.config.homing) {
+      const targetVel = getShipVelocity(target, TEMP_TARGET_VEL);
+      computeInterceptPoint(
+        ship.transform.position,
+        target.transform.position,
+        targetVel,
+        ship.ship.projectileSpeed,
+        TEMP_POS,
+      );
+      out.copy(TEMP_POS).sub(ship.transform.position);
+    } else {
+      out.copy(target.transform.position).sub(ship.transform.position);
+    }
     if (isFiniteVector(out) && out.lengthSq() > 1e-10) {
       return out.normalize();
     }
