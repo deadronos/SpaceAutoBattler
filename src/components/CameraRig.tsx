@@ -12,6 +12,11 @@ import {
   traumaAmplitude,
   updateTrauma,
 } from '../renderer/cameraRig/shake.js';
+import {
+  createAutoCamDirectorState,
+  resetAutoCamDirectorState,
+  stepAutoCamDirector,
+} from '../renderer/cameraRig/autoCamDirector.js';
 
 type DebugWindow = Window & {
   __copilot_forceCameraTrauma?: number;
@@ -135,6 +140,7 @@ export function CameraRig(): null {
   const controls = useThree((s) => s.controls);
   const shakeEnabled = useUiStore((s) => s.cameraShakeEnabled);
   const followEnabled = useUiStore((s) => s.cameraFollowEnabled);
+  const autoCamEnabled = useUiStore((s) => Boolean(s.autoCamEnabled));
   const selectedShipId = useUiStore((s) => s.selectedShipId);
   const reducedMotion = usePrefersReducedMotion();
 
@@ -165,6 +171,15 @@ export function CameraRig(): null {
   // re-adopts the current orbit target on the next active frame so toggling the
   // feature on/off never yanks the camera.
   const followTargetRef = useRef<BasePose | null>(null);
+  const autoCamStateRef = useRef(createAutoCamDirectorState());
+  const autoCamTargetRef = useRef<BasePose>({ x: 0, y: 0, z: 0 });
+  const autoCamOffsetRef = useRef<BasePose>({ x: 0, y: 120, z: 320 });
+
+  useEffect(() => {
+    if (!autoCamEnabled) {
+      resetAutoCamDirectorState(autoCamStateRef.current);
+    }
+  }, [autoCamEnabled]);
 
   useEffect(() => {
     if (baseRotationRef.current === null) {
@@ -254,6 +269,40 @@ export function CameraRig(): null {
         frameCamera.position.y += dy;
         frameCamera.position.z += dz;
       }
+    }
+
+    // Cinematic Auto-Cam Director (render-only): yields when manual ship follow
+    // or reduced motion is active, and glides smoothly from the current orbit pose.
+    const autoCamActive =
+      autoCamEnabled && !followActive && !reducedMotion && followControls?.target !== undefined;
+    if (autoCamActive && followControls?.target) {
+      const orbitTarget = followControls.target;
+      const director = autoCamStateRef.current;
+      const targetOut = autoCamTargetRef.current;
+      const offsetOut = autoCamOffsetRef.current;
+      if (!director.initialized) {
+        targetOut.x = orbitTarget.x;
+        targetOut.y = orbitTarget.y;
+        targetOut.z = orbitTarget.z;
+        offsetOut.x = frameCamera.position.x - orbitTarget.x;
+        offsetOut.y = frameCamera.position.y - orbitTarget.y;
+        offsetOut.z = frameCamera.position.z - orbitTarget.z;
+      }
+      const ships = state.queries?.ships?.entities ?? [];
+      const explosions = state.explosions ?? [];
+      stepAutoCamDirector(director, ships, explosions, Math.max(0, delta), targetOut, offsetOut);
+      orbitTarget.x = targetOut.x;
+      orbitTarget.y = targetOut.y;
+      orbitTarget.z = targetOut.z;
+      frameCamera.position.x = targetOut.x + offsetOut.x;
+      frameCamera.position.y = targetOut.y + offsetOut.y;
+      frameCamera.position.z = targetOut.z + offsetOut.z;
+      if (typeof frameCamera.lookAt === 'function') {
+        frameCamera.lookAt(targetOut.x, targetOut.y, targetOut.z);
+        baseRotationRef.current = captureRotation(frameCamera);
+      }
+    } else if (autoCamStateRef.current.initialized) {
+      resetAutoCamDirectorState(autoCamStateRef.current);
     }
 
     const s = traumaRef.current;

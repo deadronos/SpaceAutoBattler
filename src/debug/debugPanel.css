@@ -36,6 +36,7 @@
   position: fixed;
   right: 12px;
   bottom: 12px;
+  pointer-events: auto;
   min-width: 200px;
   max-width: 400px;
   background: rgba(40, 20, 20, 0.92);

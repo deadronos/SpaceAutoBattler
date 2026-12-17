@@ -17,6 +17,7 @@ import {
 } from '../combat/directionalShields.js';
 import { emitShipKillExplosion } from '../explosions.js';
 import { recordImpactVfxEvent } from '../impactEvents.js';
+import { recordMatchDamage, recordMatchKill } from '../matchStats.js';
 import { AI_CONFIG } from '../config.js';
 import {
   accumulateInterruptDamage,
@@ -161,6 +162,15 @@ export function applyProjectileDamage(
         applySubsystemDamage(component, hullDamage, rng);
       },
       onDamageApplied: ({ totalDamage, hullDamage }) => {
+        if (totalDamage > 0) {
+          recordMatchDamage(state, {
+            attackerId: attackerShip?.id ?? sourceMeta.id,
+            attackerTeam: sourceMeta.team,
+            attackerHull: attackerShip?.ship.hull,
+            damageType: projectile.projectile.damageType,
+            amount: totalDamage,
+          });
+        }
         if (totalDamage > 0 && attackerShip) {
           awardDamageXp(
             attackerShip.ship,
@@ -207,6 +217,12 @@ export function applyProjectileDamage(
         if (attackerShip) {
           awardKillXp(attackerShip.ship, ship.ship.maxHp, state, attackerShip.id);
         }
+        recordMatchKill(state, {
+          killerId: attackerShip?.id ?? sourceMeta.id,
+          killerTeam: sourceMeta.team,
+          killerHull: attackerShip?.ship.hull,
+          victimHull: ship.ship.hull,
+        });
         emitShipKillExplosion(state, ship, projectile);
       },
     },

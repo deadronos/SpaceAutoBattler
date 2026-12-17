@@ -1,10 +1,13 @@
-import { useMemo } from 'react';
-import type { MatchState, ShipEntity } from '../types/index.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Vector3 } from 'three';
+import type { GameState, MatchState, ShipEntity } from '../types/index.js';
 import { useOptionalGameState } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
 import { AiDebugOverlay } from './AiDebugOverlay.js';
+import { AfterActionReportModal } from './AfterActionReportModal.js';
 import { ExplosionDebugOverlay } from './ExplosionDebugOverlay.js';
+import { FleetComposerPanel } from './FleetComposerPanel.js';
 import { HudHealthLayer } from './HudHealthLayer.js';
 import { ProgressionPanel } from './ProgressionPanel.js';
 import { useUiStore } from '../app/uiStore.js';
@@ -14,6 +17,25 @@ import { clamp } from '../utils/math.js';
 import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
 import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
+import {
+  computeFormationOffsets,
+  expandRosterToHulls,
+  type TeamFleetSpec,
+} from '../config/fleetComposer.js';
+import type { MatchModeId } from '../config/matchModes.js';
+import { SPAWN_CONFIG, clampToWorld } from '../game/config.js';
+import { DEFAULT_GAME_SEED } from '../game/createGameState.js';
+import { destroyEntity } from '../game/entityLifecycle.js';
+import { resetExplosionOverflowWarning } from '../game/explosions.js';
+import { clearImpactVfxEvents } from '../game/impactEvents.js';
+import { buildAfterActionReport, clearMatchStats } from '../game/matchStats.js';
+import { resetMetrics } from '../game/metrics.js';
+import { requestReset } from '../game/resetGame.js';
+import { SHIP_STATS, spawnShip } from '../game/ships.js';
+import { enqueuePostPhysicsMutation } from '../game/simulationQueue.js';
+import { clearMatchModeState, initMatchMode } from '../game/systems/matchModes.js';
+import { clearDatalinkState } from '../game/systems/sensorDepth.js';
+import { encodeMatchUrl, encodeRosterCompact } from '../utils/matchUrlCodec.js';
 
 interface TeamSummary {
   team: 'blue' | 'red';
@@ -46,9 +68,23 @@ export function Hud(): React.ReactElement {
   const cameraFollowEnabled = useUiStore((s) => s.cameraFollowEnabled);
   const paused = useUiStore((s) => s.paused);
   const timeScale = useUiStore((s) => s.timeScale);
+  const fleetComposerOpen = useUiStore((s) => Boolean(s.fleetComposerOpen));
+  const setFleetComposerOpen = useUiStore((s) => s.setFleetComposerOpen);
+  const matchMode = useUiStore((s) => s.matchMode ?? 'annihilation');
+  const sectorPreset = useUiStore((s) => s.sectorPreset ?? 'deep-space');
   const setCameraFollowEnabled = useUiStore((s) => s.setCameraFollowEnabled);
   const selectShip = useUiStore((s) => s.selectShip);
   const showDevErrors = import.meta.env.DEV;
+  const [dismissedEndedTick, setDismissedEndedTick] = useState<number | null>(null);
+  const [lastCustomSpecs, setLastCustomSpecs] = useState<{
+    blue: TeamFleetSpec;
+    red: TeamFleetSpec;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!state) return;
+    initMatchMode(state, matchMode);
+  }, [state, matchMode]);
 
   const selectedShip = useMemo(
     () => (selectedShipId != null ? ships.find((ship) => ship.id === selectedShipId) : undefined),
@@ -66,6 +102,69 @@ export function Hud(): React.ReactElement {
     timeScale,
     match,
   );
+
+  const endedKey = match?.phase === 'ended' ? (match.endedAtTick ?? 0) : null;
+  const aarOpen = endedKey !== null && dismissedEndedTick !== endedKey;
+  const aarReport = useMemo(() => {
+    if (!aarOpen || !state) return null;
+    const report = buildAfterActionReport(state);
+    if (match?.winner && report.winner !== match.winner) {
+      return { ...report, winner: match.winner };
+    }
+    return report;
+  }, [aarOpen, state, match?.winner, match?.endedAtTick]);
+
+  const shareUrl = useMemo(() => {
+    if (!aarOpen) return undefined;
+    const base =
+      typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '/';
+    return encodeMatchUrl(base, {
+      seed: DEFAULT_GAME_SEED,
+      mode: matchMode,
+      sector: sectorPreset,
+      blue: lastCustomSpecs ? encodeRosterCompact(lastCustomSpecs.blue.counts) : undefined,
+      red: lastCustomSpecs ? encodeRosterCompact(lastCustomSpecs.red.counts) : undefined,
+    });
+  }, [aarOpen, matchMode, sectorPreset, lastCustomSpecs]);
+
+  const handleCloseFleetComposer = useCallback(() => {
+    setFleetComposerOpen?.(false);
+  }, [setFleetComposerOpen]);
+
+  const handleLaunchCustomBattle = useCallback(
+    (blueSpec: TeamFleetSpec, redSpec: TeamFleetSpec) => {
+      setLastCustomSpecs({ blue: blueSpec, red: redSpec });
+      setDismissedEndedTick(null);
+      if (state) {
+        enqueuePostPhysicsMutation(state, () => {
+          launchCustomFleetBattle(state, blueSpec, redSpec, matchMode);
+        });
+      }
+      setFleetComposerOpen?.(false);
+    },
+    [state, matchMode, setFleetComposerOpen],
+  );
+
+  const handleCloseAar = useCallback(() => {
+    setDismissedEndedTick(endedKey ?? 0);
+  }, [endedKey]);
+
+  const handleRematch = useCallback(() => {
+    setDismissedEndedTick(null);
+    if (!state) return;
+    if (lastCustomSpecs) {
+      enqueuePostPhysicsMutation(state, () => {
+        launchCustomFleetBattle(state, lastCustomSpecs.blue, lastCustomSpecs.red, matchMode);
+      });
+      return;
+    }
+    requestReset(state);
+    if (matchMode !== 'annihilation') {
+      enqueuePostPhysicsMutation(state, () => {
+        initMatchMode(state, matchMode);
+      });
+    }
+  }, [state, lastCustomSpecs, matchMode]);
 
   return (
     <div className="hud">
@@ -128,8 +227,110 @@ export function Hud(): React.ReactElement {
         ) : null}
       </div>
       {showDevErrors ? <ErrorCountsPanel /> : null}
+      <FleetComposerPanel
+        open={fleetComposerOpen}
+        initialBlue={lastCustomSpecs?.blue}
+        initialRed={lastCustomSpecs?.red}
+        onClose={handleCloseFleetComposer}
+        onLaunch={handleLaunchCustomBattle}
+      />
+      <AfterActionReportModal
+        open={aarOpen}
+        report={aarReport}
+        shareUrl={shareUrl}
+        onClose={handleCloseAar}
+        onRematch={handleRematch}
+      />
     </div>
   );
+}
+
+function launchCustomFleetBattle(
+  state: GameState,
+  blueSpec: TeamFleetSpec,
+  redSpec: TeamFleetSpec,
+  matchMode: MatchModeId,
+): void {
+  for (const entity of Array.from(state.world.entities)) {
+    destroyEntity(state, entity);
+  }
+  resetMetrics(state.ai.metrics);
+  state.rng.reset(DEFAULT_GAME_SEED);
+  state.ai.cursor = 0;
+  state.ai.accumulator = 0;
+  state.ai.tickIndex = 0;
+  state.ai.assignments.escorts.clear();
+  if (state.ai.interrupts) {
+    state.ai.interrupts.length = 0;
+  }
+  if (state.ai.interruptState) {
+    state.ai.interruptState.cooldownTick.clear();
+    state.ai.interruptState.damageThisTick.clear();
+    state.ai.interruptState.lastDamageTick = -1;
+    state.ai.interruptState.vipThreatAssignments.clear();
+  }
+  state.blackboard.nearestEnemy.clear();
+  state.blackboard.threatToVip.clear();
+  state.blackboard.teamPosture.blue = 'hold';
+  state.blackboard.teamPosture.red = 'hold';
+  state.blackboard.allyCentroid.blue.set(0, 0, 0);
+  state.blackboard.allyCentroid.red.set(0, 0, 0);
+  state.blackboard.focusFire.blue.clear();
+  state.blackboard.focusFire.red.clear();
+  state.blackboard.visibleEnemies?.blue.clear();
+  state.blackboard.visibleEnemies?.red.clear();
+  state.blackboard.lastKnownEnemyPosition?.blue.set(0, 0, 0);
+  state.blackboard.lastKnownEnemyPosition?.red.set(0, 0, 0);
+  if (state.match) {
+    state.match.phase = 'active';
+    state.match.winner = null;
+    state.match.endedAtTick = null;
+    state.match.hasCombatants = false;
+  }
+  state.nextEntityId = 1;
+  state.nextExplosionId = 1;
+  state.colliderLookup.clear();
+  state.shipById.clear();
+  state.turretsByShip?.clear();
+  state.progressionEvents.clear();
+  state.explosions.length = 0;
+  resetExplosionOverflowWarning(state);
+  clearImpactVfxEvents(state);
+  clearDatalinkState(state);
+  clearMatchStats(state);
+  clearMatchModeState(state);
+
+  const maxRange = Math.max(...Object.values(SHIP_STATS).map((stats) => stats.range));
+  const separation = Math.max(200, maxRange * SPAWN_CONFIG.initialSeparationFactor);
+  const halfSeparation = separation * 0.5;
+  const spacing = Math.max(120, separation * 0.25);
+  const blueAnchor = new Vector3(-halfSeparation, 0, 0);
+  const redAnchor = new Vector3(halfSeparation, 0, 0);
+
+  const spawnTeam = (
+    team: 'blue' | 'red',
+    spec: TeamFleetSpec,
+    anchor: Vector3,
+    opposingAnchor: Vector3,
+    teamSign: -1 | 1,
+  ): void => {
+    const hulls = expandRosterToHulls(spec.counts);
+    const offsets = computeFormationOffsets(hulls, spec.formation, spacing, teamSign);
+    for (let i = 0; i < hulls.length; i++) {
+      const hull = hulls[i]!;
+      const offset = offsets[i] ?? { x: 0, y: 0, z: 0 };
+      const position = new Vector3(anchor.x + offset.x, anchor.y + offset.y, anchor.z + offset.z);
+      clampToWorld(position);
+      const dx = opposingAnchor.x - position.x;
+      const dz = opposingAnchor.z - position.z;
+      const heading = dx * dx + dz * dz < 1e-8 ? 0 : Math.atan2(dx, dz);
+      spawnShip(state, { hull, team, position, heading });
+    }
+  };
+
+  spawnTeam('blue', blueSpec, blueAnchor, redAnchor, -1);
+  spawnTeam('red', redSpec, redAnchor, blueAnchor, 1);
+  initMatchMode(state, matchMode);
 }
 
 function summarize(ships: ShipEntity[]): [TeamSummary, TeamSummary] {

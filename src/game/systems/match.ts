@@ -1,6 +1,7 @@
 import type { GameState, MatchConfig, MatchState, ShipEntity } from '../../types/index.js';
 import { MATCH_CONFIG } from '../../config/match.js';
 import { requestReset } from '../resetGame.js';
+import { stepMatchObjective } from './matchModes.js';
 
 interface TeamCounts {
   blue: number;
@@ -21,7 +22,7 @@ interface TeamCounts {
  */
 export function updateMatchStateSystem(
   state: GameState,
-  _delta = 0,
+  delta = 0,
   config: MatchConfig = MATCH_CONFIG,
 ): void {
   const match = state.match as MatchState | undefined;
@@ -34,6 +35,18 @@ export function updateMatchStateSystem(
     }
     // Do not end a match before any ships have spawned.
     if (!match.hasCombatants) return;
+
+    const objectiveResult = stepMatchObjective(state, delta);
+    if (objectiveResult.winner) {
+      match.phase = 'ended';
+      match.winner = objectiveResult.winner;
+      match.endedAtTick = state.simulation.lastTickIndex;
+      return;
+    }
+    if (objectiveResult.waveAdvanced) {
+      return;
+    }
+
     if (counts.blue > 0 && counts.red > 0) return;
 
     match.phase = 'ended';
