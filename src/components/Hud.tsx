@@ -15,6 +15,7 @@ import { clamp } from '../utils/math.js';
 import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
 import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
+import { useWorkerHudTelemetry } from '../hooks/useWorkerHudTelemetry.js';
 import {
   computeFormationOffsets,
   expandRosterToHulls,
@@ -63,11 +64,31 @@ export function Hud(): React.ReactElement {
   const ships = useArchetypeEntities<ShipEntity>(state ? state.queries.ships : null);
 
   const [baseBlue, baseRed] = useMemo(() => summarize(ships), [ships]);
-  // In worker-only mode the render-only state owns no ships; use the worker's
-  // per-team tallies for fleet strength while keeping local hull totals.
+  // In worker-only mode the render-only state owns no ships; prefer the
+  // worker's per-team hull/shield telemetry when available, falling back to
+  // per-team ship counts while keeping local hull totals.
   const workerShipCounts = useWorkerShipCounts();
-  const blue = workerShipCounts ? { ...baseBlue, ships: workerShipCounts.blue } : baseBlue;
-  const red = workerShipCounts ? { ...baseRed, ships: workerShipCounts.red } : baseRed;
+  const workerHudTelemetry = useWorkerHudTelemetry();
+  const blue: TeamSummary = workerHudTelemetry
+    ? {
+        team: 'blue',
+        ships: workerHudTelemetry.blue.ships,
+        hp: workerHudTelemetry.blue.hp,
+        maxHp: workerHudTelemetry.blue.maxHp,
+      }
+    : workerShipCounts
+      ? { ...baseBlue, ships: workerShipCounts.blue }
+      : baseBlue;
+  const red: TeamSummary = workerHudTelemetry
+    ? {
+        team: 'red',
+        ships: workerHudTelemetry.red.ships,
+        hp: workerHudTelemetry.red.hp,
+        maxHp: workerHudTelemetry.red.maxHp,
+      }
+    : workerShipCounts
+      ? { ...baseRed, ships: workerShipCounts.red }
+      : baseRed;
   const hudHealthBarsEnabled = useUiStore((s) => s.hudHealthBarsEnabled);
   const aiDebugEnabled = useUiStore((s) => Boolean(s.aiDebugEnabled));
   const explosionDebugEnabled = useUiStore((s) => Boolean(s.explosionDebugEnabled));

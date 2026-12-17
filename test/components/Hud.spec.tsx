@@ -20,6 +20,10 @@ vi.mock('../../src/hooks/useWorkerShipCounts', () => ({
   useWorkerShipCounts: vi.fn(() => null),
 }));
 
+vi.mock('../../src/hooks/useWorkerHudTelemetry', () => ({
+  useWorkerHudTelemetry: vi.fn(() => null),
+}));
+
 vi.mock('../../src/app/uiStore', () => ({
   useUiStore: vi.fn(),
 }));
