@@ -7,6 +7,8 @@ import { DEFAULT_GAME_SEED } from './createGameState.js';
 import { resetExplosionOverflowWarning } from './explosions.js';
 import { clearImpactVfxEvents } from './impactEvents.js';
 import { clearDatalinkState } from './systems/sensorDepth.js';
+import { clearMatchStats } from './matchStats.js';
+import { clearMatchModeState } from './systems/matchModes.js';
 
 /**
  * Resets the game state completely.
@@ -65,6 +67,8 @@ export function resetGame(state: GameState): void {
   resetExplosionOverflowWarning(state);
   clearImpactVfxEvents(state);
   clearDatalinkState(state);
+  clearMatchStats(state);
+  clearMatchModeState(state);
 }
 
 /**

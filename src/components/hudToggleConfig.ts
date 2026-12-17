@@ -76,6 +76,24 @@ export const SETTINGS_TOGGLES: HudToggleDefinition[] = [
       useUiStore.getState().toggleAudioEnabled();
     },
   },
+  {
+    id: 'auto-cam',
+    label: 'Cinematic Auto-Cam',
+    description: 'Automatic spectator director',
+    select: (state) => state.autoCamEnabled,
+    toggle: () => {
+      useUiStore.getState().toggleAutoCam();
+    },
+  },
+  {
+    id: 'fleet-composer',
+    label: 'Fleet Composer',
+    description: 'Point-buy fleet builder & formations',
+    select: (state) => state.fleetComposerOpen,
+    toggle: () => {
+      useUiStore.getState().toggleFleetComposer();
+    },
+  },
 ];
 
 export const DEBUG_TOGGLES: HudToggleDefinition[] = [

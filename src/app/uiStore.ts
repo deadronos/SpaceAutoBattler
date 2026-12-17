@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { GameState } from '../types/index.js';
 import type { QualityPreset, QualityTier } from '../config/quality.js';
 import { readInitialSectorPreset, type SectorPresetId } from '../config/sectorPresets.js';
+import { DEFAULT_MATCH_MODE, type MatchModeId } from '../config/matchModes.js';
 import { AI_CONFIG, setAiOverrideProvider } from '../game/config.js';
 import { ErrorCategory, reportRecoverableGameError } from '../game/errors.js';
 import { reportConfigError } from '../utils/errorReporting.js';
@@ -138,6 +139,16 @@ export type UiState = {
   setAudioEnabled: (v: boolean) => void;
   audioVolume: number;
   setAudioVolume: (v: number) => void;
+  // Cinematic Auto-Cam Director (render-only).
+  autoCamEnabled: boolean;
+  toggleAutoCam: () => void;
+  setAutoCamEnabled: (v: boolean) => void;
+  // Pre-Match Fleet Composer modal & active match mode.
+  fleetComposerOpen: boolean;
+  toggleFleetComposer: () => void;
+  setFleetComposerOpen: (v: boolean) => void;
+  matchMode: MatchModeId;
+  setMatchMode: (mode: MatchModeId) => void;
 };
 
 /**
@@ -276,6 +287,14 @@ export const useUiStore = create<UiState>((set) => ({
   audioVolume: 0.6,
   setAudioVolume: (v: number) =>
     set({ audioVolume: Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.6 }),
+  autoCamEnabled: false,
+  toggleAutoCam: () => set((s) => ({ autoCamEnabled: !s.autoCamEnabled })),
+  setAutoCamEnabled: (v: boolean) => set({ autoCamEnabled: v }),
+  fleetComposerOpen: false,
+  toggleFleetComposer: () => set((s) => ({ fleetComposerOpen: !s.fleetComposerOpen })),
+  setFleetComposerOpen: (v: boolean) => set({ fleetComposerOpen: v }),
+  matchMode: DEFAULT_MATCH_MODE,
+  setMatchMode: (mode: MatchModeId) => set({ matchMode: mode }),
 }));
 
 // Register the live UI store as the AI-override provider. The closure reads
