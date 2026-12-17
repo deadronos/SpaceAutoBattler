@@ -2,6 +2,10 @@ import type {
   AiOverrideSlice,
   MainToWorkerMessage,
   TransformSoALayout,
+  WorkerCombatEventBatch,
+  WorkerExplosionEvent,
+  WorkerProjectileEvent,
+  WorkerShieldRippleEvent,
   WorkerToMainMessage,
 } from '../worker/protocol.js';
 import {
@@ -19,9 +23,74 @@ import type { MatchState, ShipCounts } from '../types/index.js';
 export {
   shouldDebugWorkerSimulation,
   shouldEnableWorkerSimulation,
+  shouldForceMainThreadSimulation,
   shouldRenderWorkerShips,
   shouldRenderWorkerShipsOnly,
 } from './simulationFeatureFlags.js';
+
+export interface TeamHullTelemetry {
+  ships: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  hpRatio: number;
+  shieldRatio: number;
+}
+
+export interface WorkerHudTelemetry {
+  blue: TeamHullTelemetry;
+  red: TeamHullTelemetry;
+  totalShips: number;
+}
+
+export interface WorkerShipHealth {
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  hpRatio: number;
+  shieldRatio: number;
+}
+
+const MAX_QUEUED_COMBAT_EVENTS = 256;
+
+function emptyTeamHullTelemetry(): TeamHullTelemetry {
+  return {
+    ships: 0,
+    hp: 0,
+    maxHp: 0,
+    shield: 0,
+    maxShield: 0,
+    hpRatio: 0,
+    shieldRatio: 0,
+  };
+}
+
+function clampRatio(value: number, max: number): number {
+  if (max <= 0 || !Number.isFinite(value) || !Number.isFinite(max)) return 0;
+  return Math.max(0, Math.min(1, value / max));
+}
+
+function teamTelemetryEqual(a: TeamHullTelemetry, b: TeamHullTelemetry): boolean {
+  return (
+    a.ships === b.ships &&
+    a.hp === b.hp &&
+    a.maxHp === b.maxHp &&
+    a.shield === b.shield &&
+    a.maxShield === b.maxShield
+  );
+}
+
+function appendCappedEvents<T>(queue: T[], incoming: readonly T[], cap: number): void {
+  if (incoming.length === 0) return;
+  for (const item of incoming) {
+    queue.push(item);
+  }
+  if (queue.length > cap) {
+    queue.splice(0, queue.length - cap);
+  }
+}
 
 export class SimulationBridge {
   private readonly worker: Worker;
@@ -42,6 +111,16 @@ export class SimulationBridge {
   private readonly matchListeners = new Set<() => void>();
   private shipCounts: ShipCounts = { blue: 0, red: 0, total: 0 };
   private readonly shipCountListeners = new Set<() => void>();
+  private hudTelemetry: WorkerHudTelemetry = {
+    blue: emptyTeamHullTelemetry(),
+    red: emptyTeamHullTelemetry(),
+    totalShips: 0,
+  };
+  private readonly hudTelemetryListeners = new Set<() => void>();
+  private latestProjectiles: WorkerProjectileEvent[] = [];
+  private pendingExplosions: WorkerExplosionEvent[] = [];
+  private pendingShieldRipples: WorkerShieldRippleEvent[] = [];
+  private readonly combatEventListeners = new Set<() => void>();
   private lastError: { message: string; stack?: string } | null = null;
   private slotByShipId = new Map<number, number>();
   private metaByShipId = new Map<number, { team: 'blue' | 'red' }>();
@@ -177,6 +256,9 @@ export class SimulationBridge {
           }
         }
 
+        this.recomputeHudTelemetry();
+        this.ingestCombatEvents(message.events);
+
         return;
       }
 
@@ -292,6 +374,80 @@ export class SimulationBridge {
     };
   }
 
+  /**
+   * Latest per-team hull and shield telemetry aggregated from worker SoA views.
+   * Reference-stable until a tally or HP/shield total changes (`useSyncExternalStore`-safe).
+   */
+  getHudTelemetry(): WorkerHudTelemetry {
+    return this.hudTelemetry;
+  }
+
+  /** Subscribe to per-team hull/shield telemetry changes. Returns an unsubscribe function. */
+  subscribeHudTelemetry(listener: () => void): () => void {
+    this.hudTelemetryListeners.add(listener);
+    return () => {
+      this.hudTelemetryListeners.delete(listener);
+    };
+  }
+
+  /** Reads per-ship HP and shield values/ratios from the latest worker SoA views. */
+  getShipHealth(shipId: number): WorkerShipHealth | null {
+    const slot = this.slotByShipId.get(shipId);
+    const views = this.getLatestViews();
+    if (slot === undefined || !views) return null;
+
+    const hp = views.shipHp[slot] ?? 0;
+    const maxHp = views.shipMaxHp[slot] ?? 0;
+    const shield = views.shipShield[slot] ?? 0;
+    const maxShield = views.shipMaxShield[slot] ?? 0;
+    return {
+      hp,
+      maxHp,
+      shield,
+      maxShield,
+      hpRatio: clampRatio(hp, maxHp),
+      shieldRatio: clampRatio(shield, maxShield),
+    };
+  }
+
+  /** Latest active projectiles reported by the worker snapshot. */
+  getLatestProjectiles(): readonly WorkerProjectileEvent[] {
+    return this.latestProjectiles;
+  }
+
+  /** Drains and returns queued explosion events emitted since the last consumption. */
+  consumeExplosionEvents(): WorkerExplosionEvent[] {
+    if (this.pendingExplosions.length === 0) return [];
+    const drained = this.pendingExplosions;
+    this.pendingExplosions = [];
+    return drained;
+  }
+
+  /** Drains and returns queued shield ripple events emitted since the last consumption. */
+  consumeShieldRippleEvents(): WorkerShieldRippleEvent[] {
+    if (this.pendingShieldRipples.length === 0) return [];
+    const drained = this.pendingShieldRipples;
+    this.pendingShieldRipples = [];
+    return drained;
+  }
+
+  /** Consumes queued explosions/ripples alongside the latest active projectile snapshot. */
+  consumeCombatEvents(): WorkerCombatEventBatch {
+    return {
+      projectiles: this.latestProjectiles,
+      explosions: this.consumeExplosionEvents(),
+      shieldRipples: this.consumeShieldRippleEvents(),
+    };
+  }
+
+  /** Subscribe to incoming combat visual event batches. Returns an unsubscribe function. */
+  subscribeCombatEvents(listener: () => void): () => void {
+    this.combatEventListeners.add(listener);
+    return () => {
+      this.combatEventListeners.delete(listener);
+    };
+  }
+
   /** Borrow the latest views for synchronous use. The next snapshot can recycle them. */
   getLatestViews(): ReturnType<typeof createTransformSoAViews> | null {
     return this.latestSharedPage?.views ?? this.latestTransferViews;
@@ -333,6 +489,11 @@ export class SimulationBridge {
   dispose(): void {
     this.matchListeners.clear();
     this.shipCountListeners.clear();
+    this.hudTelemetryListeners.clear();
+    this.combatEventListeners.clear();
+    this.latestProjectiles = [];
+    this.pendingExplosions = [];
+    this.pendingShieldRipples = [];
     try {
       this.post({ type: 'shutdown' });
     } catch (error) {
@@ -376,6 +537,97 @@ export class SimulationBridge {
 
     this.shipCounts = { blue, red, total: blue + red };
     for (const listener of this.shipCountListeners) listener();
+  }
+
+  private recomputeHudTelemetry(): void {
+    const views = this.getLatestViews();
+    let blueShips = 0;
+    let blueHp = 0;
+    let blueMaxHp = 0;
+    let blueShield = 0;
+    let blueMaxShield = 0;
+    let redShips = 0;
+    let redHp = 0;
+    let redMaxHp = 0;
+    let redShield = 0;
+    let redMaxShield = 0;
+
+    for (const [shipId, meta] of this.metaByShipId) {
+      const slot = this.slotByShipId.get(shipId);
+      const hp = views && slot !== undefined ? (views.shipHp[slot] ?? 0) : 0;
+      const maxHp = views && slot !== undefined ? (views.shipMaxHp[slot] ?? 0) : 0;
+      const shield = views && slot !== undefined ? (views.shipShield[slot] ?? 0) : 0;
+      const maxShield = views && slot !== undefined ? (views.shipMaxShield[slot] ?? 0) : 0;
+
+      if (meta.team === 'blue') {
+        blueShips += 1;
+        blueHp += hp;
+        blueMaxHp += maxHp;
+        blueShield += shield;
+        blueMaxShield += maxShield;
+      } else {
+        redShips += 1;
+        redHp += hp;
+        redMaxHp += maxHp;
+        redShield += shield;
+        redMaxShield += maxShield;
+      }
+    }
+
+    const nextBlue: TeamHullTelemetry = {
+      ships: blueShips,
+      hp: blueHp,
+      maxHp: blueMaxHp,
+      shield: blueShield,
+      maxShield: blueMaxShield,
+      hpRatio: clampRatio(blueHp, blueMaxHp),
+      shieldRatio: clampRatio(blueShield, blueMaxShield),
+    };
+    const nextRed: TeamHullTelemetry = {
+      ships: redShips,
+      hp: redHp,
+      maxHp: redMaxHp,
+      shield: redShield,
+      maxShield: redMaxShield,
+      hpRatio: clampRatio(redHp, redMaxHp),
+      shieldRatio: clampRatio(redShield, redMaxShield),
+    };
+
+    const previous = this.hudTelemetry;
+    if (teamTelemetryEqual(previous.blue, nextBlue) && teamTelemetryEqual(previous.red, nextRed)) {
+      return;
+    }
+
+    this.hudTelemetry = {
+      blue: nextBlue,
+      red: nextRed,
+      totalShips: blueShips + redShips,
+    };
+    for (const listener of this.hudTelemetryListeners) listener();
+  }
+
+  private ingestCombatEvents(events?: WorkerCombatEventBatch): void {
+    if (!events) {
+      if (this.latestProjectiles.length > 0) {
+        this.latestProjectiles = [];
+        for (const listener of this.combatEventListeners) listener();
+      }
+      return;
+    }
+
+    const hadProjectiles = this.latestProjectiles.length > 0;
+    this.latestProjectiles = events.projectiles;
+    appendCappedEvents(this.pendingExplosions, events.explosions, MAX_QUEUED_COMBAT_EVENTS);
+    appendCappedEvents(this.pendingShieldRipples, events.shieldRipples, MAX_QUEUED_COMBAT_EVENTS);
+
+    if (
+      hadProjectiles ||
+      events.projectiles.length > 0 ||
+      events.explosions.length > 0 ||
+      events.shieldRipples.length > 0
+    ) {
+      for (const listener of this.combatEventListeners) listener();
+    }
   }
 
   private post(message: MainToWorkerMessage, transfer: Transferable[] = []): void {
