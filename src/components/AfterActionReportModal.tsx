@@ -144,6 +144,7 @@ export function AfterActionReportModal({
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
+        pointerEvents: 'auto',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

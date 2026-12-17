@@ -75,7 +75,11 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  min-width: 220px;
+  min-width: 280px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 10px;

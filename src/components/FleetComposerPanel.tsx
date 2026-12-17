@@ -386,7 +386,8 @@ export function FleetComposerPanel({
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 40,
+        zIndex: 1000,
+        pointerEvents: 'auto',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
