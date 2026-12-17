@@ -122,10 +122,9 @@ export function createCapitalDebrisPool(
   capacity: number = DEFAULT_CAPITAL_DEBRIS_CAPACITY,
 ): CapitalDebrisPool {
   const safeCapacity = Math.max(1, Math.floor(capacity));
-  const fragments: CapitalDebrisFragment[] = new Array<CapitalDebrisFragment>(safeCapacity);
-  for (let i = 0; i < safeCapacity; i += 1) {
-    fragments[i] = createEmptyFragment();
-  }
+  const fragments: CapitalDebrisFragment[] = Array.from({ length: safeCapacity }, () =>
+    createEmptyFragment(),
+  );
   return {
     capacity: safeCapacity,
     fragments,

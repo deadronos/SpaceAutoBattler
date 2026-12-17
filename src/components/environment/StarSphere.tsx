@@ -51,6 +51,20 @@ interface StarSphereProps {
   enableAlphaToCoverage?: boolean;
 }
 
+function configureStarSphereVisualMaterial(mat: ShaderMaterial): void {
+  mat.depthTest = true;
+  mat.depthWrite = false;
+  mat.needsUpdate = true;
+}
+
+function enableMaterialAlphaToCoverage(
+  mat: { alphaToCoverage?: boolean } | null | undefined,
+): void {
+  if (mat) {
+    mat.alphaToCoverage = true;
+  }
+}
+
 export function StarSphere({
   config,
   size,
@@ -154,9 +168,7 @@ export function StarSphere({
       try {
         mesh.material = mat;
         try {
-          mat.depthTest = true;
-          mat.depthWrite = false;
-          mat.needsUpdate = true;
+          configureStarSphereVisualMaterial(mat);
         } catch (error) {
           // Expected: Material may be disposed during React unmount cycle
           reportMaterialError('depthSettings', 'ShaderMaterial', error);
@@ -261,13 +273,8 @@ export function StarSphere({
     // Also try to enable alphaToCoverage on the shader material if the
     // runtime/three.js version exposes the property.
     try {
-      if (appliedMaterial) {
-        appliedMaterial.alphaToCoverage = true;
-      }
-      const depthMat = depthMaterialRef.current;
-      if (depthMat) {
-        depthMat.alphaToCoverage = true;
-      }
+      enableMaterialAlphaToCoverage(appliedMaterial);
+      enableMaterialAlphaToCoverage(depthMaterialRef.current);
     } catch (error) {
       // Expected: Material access may fail during unmount
       reportMaterialError('alphaToCoverage.outer', 'materials', error);

@@ -43,8 +43,7 @@ export function AiDebugOverlay(): React.ReactElement | null {
   useInterval(() => setRefreshTick((v) => v + 1), debugEnabled ? REFRESH_INTERVAL_MS : null);
 
   const snapshot = useMemo<SnapshotData | null>(() => {
-    void refreshTick;
-    if (!debugEnabled || !aiEnabled) return null;
+    if (refreshTick < 0 || !debugEnabled || !aiEnabled) return null;
     if (!state?.ai?.enabled) return null;
     const ships = state.queries.ships.entities as ShipEntity[];
     const rows: SnapshotRow[] = [];

@@ -38,6 +38,18 @@ function toPhysicalPixels(cssLength: number, pixelRatio: number): number {
   return Math.max(1, Math.floor(cssLength * pixelRatio));
 }
 
+function syncBloomEffectOpacities(effects: SelectiveBloomEffect[]): void {
+  for (const effect of effects) {
+    effect.blendMode.opacity.value = effect.selection.size > 0 ? 1 : 0;
+  }
+}
+
+function restoreCameraLayersMask(camera: Camera, mask: number): void {
+  if (camera.layers) {
+    camera.layers.mask = mask;
+  }
+}
+
 /**
  * Manages the post-processing effect composer and passes.
  * Handles Bloom, FXAA, and other screen-space effects.
@@ -265,11 +277,7 @@ export function Postprocessing({ enabled = false }: Props): null {
       ) {
         syncComposerSize(currentSize.width, currentSize.height, currentPixelRatio);
       }
-      if (bloomEffectsRef.current.length > 0) {
-        for (const effect of bloomEffectsRef.current) {
-          effect.blendMode.opacity.value = effect.selection.size > 0 ? 1 : 0;
-        }
-      }
+      syncBloomEffectOpacities(bloomEffectsRef.current);
       try {
         // Use BloomProvider helper to enable all bloom selection layers on the camera
         // and restore the previous mask afterwards. This centralizes the logic
@@ -292,9 +300,9 @@ export function Postprocessing({ enabled = false }: Props): null {
         composer.render(delta);
 
         // Restore camera layers to previous mask so other systems are unaffected
-        if (prevCameraLayersMask !== undefined && camera.layers) {
+        if (prevCameraLayersMask !== undefined) {
           try {
-            camera.layers.mask = prevCameraLayersMask;
+            restoreCameraLayersMask(camera, prevCameraLayersMask);
           } catch (error) {
             // Expected: Camera layers may be read-only in some contexts
             reportMaterialError('restoreCameraLayers', 'camera', error);

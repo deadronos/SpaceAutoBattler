@@ -9,17 +9,13 @@ import {
   TEAM_COLORS,
   HULL_TINT,
 } from '../../config/renderer.js';
-import { getMaterial } from '../../renderer/materialRegistry.js';
+import { ShieldHexMaterial, ShieldTransmissionMaterial } from '../../renderer/materialRegistry.js';
 import { useOptionalGameState } from '../../app/context.js';
 import { useBloomRegistration, type BloomRegistrationOptions } from '../../renderer/bloom/index.js';
 import type { HullMaterial } from './ShipModel.js';
 import { applyHullTint } from './ShipModel.js';
 import { normalizedShieldFraction, resolveShieldGeometrySegments } from './shieldUtils.js';
 import { processRipplesForRendering } from './rippleUtils.js';
-import type {
-  ShieldHexMaterialProps,
-  ShieldTransmissionMaterialProps,
-} from '../../renderer/shields/index.js';
 import type { ShieldHexUniforms } from '../../types/renderer.js';
 import { updateShieldHexRipples } from '../../renderer/shields/useShieldHexUniforms.js';
 
@@ -167,11 +163,6 @@ export function ShieldBubble({
     }
   });
 
-  type ShieldMaterialProps = ShieldHexMaterialProps &
-    Pick<ShieldTransmissionMaterialProps, 'visible'>;
-  const Mat =
-    getMaterial<ShieldMaterialProps>(`shield:${visuals.materialKind}`) ??
-    getMaterial<ShieldMaterialProps>('shield:hex')!;
   const opacity = normalizedShieldFraction(entity.ship.shield, entity.ship.maxShield);
 
   const visible = opacity >= minShieldThreshold;
@@ -184,7 +175,16 @@ export function ShieldBubble({
       renderOrder={SHIELD_RENDER_ORDER}
       frustumCulled={false}
     >
-      <Mat hull={entity.ship.hull} team={entity.ship.team} opacity={opacity} visible={visible} />
+      {visuals.materialKind === 'meshtransmission' ? (
+        <ShieldTransmissionMaterial
+          hull={entity.ship.hull}
+          team={entity.ship.team}
+          opacity={opacity}
+          visible={visible}
+        />
+      ) : (
+        <ShieldHexMaterial hull={entity.ship.hull} team={entity.ship.team} opacity={opacity} />
+      )}
     </mesh>
   );
 }
