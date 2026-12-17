@@ -34,7 +34,9 @@ export function writeShipTransforms(
 
     const ship = entity.ship;
     views.shipHp[slot] = ship?.hp ?? 0;
+    views.shipMaxHp[slot] = ship?.maxHp ?? 0;
     views.shipShield[slot] = ship?.shield ?? 0;
+    views.shipMaxShield[slot] = ship?.maxShield ?? 0;
     views.shipThrust[slot] = entity.ai?.command?.thrust ?? 0;
   }
 }

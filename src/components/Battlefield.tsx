@@ -9,7 +9,7 @@ import {
   type ToneMapping,
   type WebGLRenderer,
 } from 'three';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import type React from 'react';
 import { useOptionalGameState } from '../app/context.js';
 import { CAMERA_DEFAULTS, FOG_DEFAULTS, WORLD_SIZE } from '../game/config.js';
@@ -27,7 +27,6 @@ import { ImpactVfxLayer } from './layers/ImpactVfxLayer.js';
 import { SubsystemVentLayer } from './layers/SubsystemVentLayer.js';
 import { TacticalOverlayLayer } from './layers/TacticalOverlayLayer.js';
 import { SpatialAudioController } from './SpatialAudioController.js';
-import { PerfMonitorOverlay } from './PerfMonitorOverlay.js';
 import DynamicResScaler from './DynamicResScaler.js';
 import { CelestialEnvironment } from './environment/CelestialEnvironment.js';
 import { BattlefieldSystems } from './BattlefieldSystems.js';
@@ -44,6 +43,10 @@ import { configureGltfDecoders } from '../renderer/loaders/gltfDecoders.js';
 import { shouldRenderWorkerShips, shouldRenderWorkerShipsOnly } from '../game/SimulationBridge.js';
 import { reportWebGLError } from '../utils/errorReporting.js';
 import { isCopilotDebugEnabled } from '../utils/copilotDebug.js';
+
+const LazyPerfMonitorOverlay = lazy(() =>
+  import('./PerfMonitorOverlay.js').then((m) => ({ default: m.PerfMonitorOverlay })),
+);
 
 interface BattleSceneContentProps {
   ppEnabled: boolean;
@@ -163,6 +166,7 @@ export function Battlefield(): React.ReactElement {
   const detectedQualityTier = useUiStore((s) => s.detectedQualityTier);
   const quality = resolveQualitySettings(qualityPreset, detectedQualityTier);
   const ppEnabled = usePostprocessingEnabled();
+  const perfMonitorEnabled = useUiStore((s) => Boolean(s.perfMonitorEnabled));
   const glRef = useRef<WebGLRenderer | null>(null);
 
   // Ensure direct-render tone mapping is active whenever postprocessing is
@@ -205,7 +209,11 @@ export function Battlefield(): React.ReactElement {
         maxDpr={quality.dpr.max}
         initialDpr={quality.dpr.initial}
       />
-      <PerfMonitorOverlay />
+      {perfMonitorEnabled ? (
+        <Suspense fallback={null}>
+          <LazyPerfMonitorOverlay />
+        </Suspense>
+      ) : null}
     </Canvas>
   );
 }

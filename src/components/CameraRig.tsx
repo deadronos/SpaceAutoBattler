@@ -18,6 +18,35 @@ import {
   stepAutoCamDirector,
 } from '../renderer/cameraRig/autoCamDirector.js';
 
+function applyOrbitTargetDelta(
+  orbitTarget: { x: number; y: number; z: number },
+  frameCamera: Camera,
+  dx: number,
+  dy: number,
+  dz: number,
+): void {
+  orbitTarget.x += dx;
+  orbitTarget.y += dy;
+  orbitTarget.z += dz;
+  frameCamera.position.x += dx;
+  frameCamera.position.y += dy;
+  frameCamera.position.z += dz;
+}
+
+function applyAutoCamPose(
+  orbitTarget: { x: number; y: number; z: number },
+  frameCamera: Camera,
+  targetOut: { x: number; y: number; z: number },
+  offsetOut: { x: number; y: number; z: number },
+): void {
+  orbitTarget.x = targetOut.x;
+  orbitTarget.y = targetOut.y;
+  orbitTarget.z = targetOut.z;
+  frameCamera.position.x = targetOut.x + offsetOut.x;
+  frameCamera.position.y = targetOut.y + offsetOut.y;
+  frameCamera.position.z = targetOut.z + offsetOut.z;
+}
+
 type DebugWindow = Window & {
   __copilot_forceCameraTrauma?: number;
   __copilot_forceCameraFollowId?: number;
@@ -262,12 +291,7 @@ export function CameraRig(): null {
         const dx = smoothed.x - orbitTarget.x;
         const dy = smoothed.y - orbitTarget.y;
         const dz = smoothed.z - orbitTarget.z;
-        orbitTarget.x += dx;
-        orbitTarget.y += dy;
-        orbitTarget.z += dz;
-        frameCamera.position.x += dx;
-        frameCamera.position.y += dy;
-        frameCamera.position.z += dz;
+        applyOrbitTargetDelta(orbitTarget, frameCamera, dx, dy, dz);
       }
     }
 
@@ -291,12 +315,7 @@ export function CameraRig(): null {
       const ships = state.queries?.ships?.entities ?? [];
       const explosions = state.explosions ?? [];
       stepAutoCamDirector(director, ships, explosions, Math.max(0, delta), targetOut, offsetOut);
-      orbitTarget.x = targetOut.x;
-      orbitTarget.y = targetOut.y;
-      orbitTarget.z = targetOut.z;
-      frameCamera.position.x = targetOut.x + offsetOut.x;
-      frameCamera.position.y = targetOut.y + offsetOut.y;
-      frameCamera.position.z = targetOut.z + offsetOut.z;
+      applyAutoCamPose(orbitTarget, frameCamera, targetOut, offsetOut);
       if (typeof frameCamera.lookAt === 'function') {
         frameCamera.lookAt(targetOut.x, targetOut.y, targetOut.z);
         baseRotationRef.current = captureRotation(frameCamera);

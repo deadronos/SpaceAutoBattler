@@ -3,7 +3,15 @@ import type React from 'react';
 import { PerformanceMonitor } from '@react-three/drei';
 import { useUiStore } from '../app/uiStore.js';
 import { RENDERER_VISUAL_CONFIG } from '../config/renderer.js';
-import { detectInitialQualityTier, resolveQualitySettings } from '../config/quality.js';
+import {
+  detectInitialQualityTier,
+  resolveQualitySettings,
+  type QualityTier,
+} from '../config/quality.js';
+
+function syncRendererPerformanceTier(tier: QualityTier): void {
+  RENDERER_VISUAL_CONFIG.performanceTier = tier;
+}
 
 /**
  * Probes for a WebGL context and, when present, reads the coarse capability we
@@ -63,10 +71,10 @@ export function QualityController(): React.ReactElement | null {
   // this config (never React) at creation time, and `BattleSceneContent` renders
   // after this component, so a preset change must land here first or the
   // remounted/rebuild materials would compile with the previous tier's defines.
-  RENDERER_VISUAL_CONFIG.performanceTier = quality.tier;
+  syncRendererPerformanceTier(quality.tier);
 
   useEffect(() => {
-    RENDERER_VISUAL_CONFIG.performanceTier = quality.tier;
+    syncRendererPerformanceTier(quality.tier);
   }, [quality.tier]);
 
   const webgl = useMemo(() => detectWebGLInfo(), []);

@@ -162,9 +162,10 @@ export function PlanetRings({
   // Attach debug helpers once the material exists so uniforms and render order
   // can be adjusted from the console during interactive debugging. Hooks are
   // registered under the `rings` owner so they are cleaned up on unmount.
-  installPlanetRingsDebug({ materialToUse, meshRef });
-
-  useEffect(() => () => clearDebugHooks('rings'), []);
+  useEffect(() => {
+    installPlanetRingsDebug({ materialToUse, meshRef });
+    return () => clearDebugHooks('rings');
+  }, [materialToUse]);
 
   useFrame((_, delta) => {
     // WCAG 2.3.3: freeze ring rotation when reduced motion is requested.

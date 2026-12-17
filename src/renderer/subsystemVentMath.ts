@@ -122,10 +122,9 @@ export function createSubsystemVentPool(
   seed = 1337,
 ): SubsystemVentPool {
   const safeCapacity = Math.max(1, Math.floor(capacity));
-  const particles: VentParticle[] = new Array<VentParticle>(safeCapacity);
-  for (let i = 0; i < safeCapacity; i += 1) {
-    particles[i] = createEmptyVentParticle();
-  }
+  const particles: VentParticle[] = Array.from({ length: safeCapacity }, () =>
+    createEmptyVentParticle(),
+  );
   return {
     capacity: safeCapacity,
     particles,

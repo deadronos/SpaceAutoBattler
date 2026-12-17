@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Group } from 'three';
 import type { ShipEntity } from '../types/index.js';
@@ -44,13 +44,13 @@ export function useShipInterpolation(
     [entity.ship.motion, entityDetail],
   );
 
-  const bankValueRef = useRef(0);
+  const [bankValueBox] = useState(() => ({ current: 0 }));
   const bankVelocityRef = useRef(0);
-  const lastTickIndexRef = useRef(-1);
+  const [lastTickIndexBox] = useState(() => ({ current: -1 }));
 
   const interpolationState = useMemo(
-    () => createInterpolationState(bankValueRef, lastTickIndexRef),
-    [],
+    () => createInterpolationState(bankValueBox, lastTickIndexBox),
+    [bankValueBox, lastTickIndexBox],
   );
 
   useLayoutEffect(() => {
@@ -58,26 +58,18 @@ export function useShipInterpolation(
       interpolationState,
       entity,
       lastTickIndex,
-      bankValueRef,
+      bankValueBox,
       bankVelocityRef,
-      lastTickIndexRef,
+      lastTickIndexBox,
     );
-  }, [
-    entity,
-    entity.id,
-    lastTickIndex,
-    interpolationState,
-    bankValueRef,
-    bankVelocityRef,
-    lastTickIndexRef,
-  ]);
+  }, [entity, entity.id, lastTickIndex, interpolationState, bankValueBox, lastTickIndexBox]);
 
   useFrame((_, dt) => {
     const root = rootRef.current;
     if (!root) return;
 
     const sim = state?.simulation;
-    const tickIndex = sim?.lastTickIndex ?? lastTickIndexRef.current;
+    const tickIndex = sim?.lastTickIndex ?? lastTickIndexBox.current;
     const alpha = sim ? clamp01(sim.alpha) : 1;
     const time = state?.time ?? 0;
 
@@ -89,9 +81,9 @@ export function useShipInterpolation(
       dt,
       time,
       tickIndex,
-      bankValueRef,
+      bankValueBox,
       bankVelocityRef,
-      lastTickIndexRef,
+      lastTickIndexBox,
       policy,
     );
 

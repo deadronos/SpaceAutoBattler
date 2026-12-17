@@ -8,7 +8,7 @@
  * - Layer mask preservation and restoration
  */
 
-import React, { createContext, useCallback, useContext, useMemo, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import type { Camera, Object3D } from 'three';
 import { POSTPROCESSING_CONFIG } from '../../config/renderer.js';
 import type { BloomContextValue, BloomRegistrationOptions, LayerAllocatorState } from './types.js';
@@ -44,7 +44,7 @@ export function BloomProvider({
   enabled: boolean;
   children?: React.ReactNode;
 }): React.ReactElement | null {
-  const selectionsRef = useRef<Map<string, Selection>>(new Map());
+  const [selections] = useState<Map<string, Selection>>(() => new Map());
   const objectGroupRef = useRef<Map<Object3D, string>>(new Map());
   const allocatorRef = useRef<LayerAllocatorState>(createAllocatorState(LAYER_START));
   const defaultGroup = POSTPROCESSING_CONFIG.bloomDefaultGroup ?? FALLBACK_GROUP;
@@ -57,9 +57,9 @@ export function BloomProvider({
 
   React.useEffect(() => {
     configuredGroupsArray.forEach((group) => {
-      ensureSelectionForGroup(selectionsRef.current, group, allocatorRef.current);
+      ensureSelectionForGroup(selections, group, allocatorRef.current);
     });
-  }, [configuredGroupsArray]);
+  }, [configuredGroupsArray, selections]);
 
   const register = React.useCallback(
     (obj: Object3D | null | undefined, options?: BloomRegistrationOptions) => {
@@ -70,7 +70,7 @@ export function BloomProvider({
       const previousGroup = objectGroupRef.current.get(obj);
       if (!isActive) {
         if (previousGroup) {
-          const prevSel = selectionsRef.current.get(previousGroup);
+          const prevSel = selections.get(previousGroup);
           if (prevSel) removeObjectFromSelection(prevSel, obj);
           objectGroupRef.current.delete(obj);
         }
@@ -78,12 +78,12 @@ export function BloomProvider({
       }
 
       if (previousGroup && previousGroup !== group) {
-        const prevSel = selectionsRef.current.get(previousGroup);
+        const prevSel = selections.get(previousGroup);
         if (prevSel) removeObjectFromSelection(prevSel, obj);
       }
 
       objectGroupRef.current.set(obj, group);
-      const selection = ensureSelectionForGroup(selectionsRef.current, group, allocatorRef.current);
+      const selection = ensureSelectionForGroup(selections, group, allocatorRef.current);
 
       // Only process if not already in this selection
       if (!selection.has(obj)) {
@@ -96,36 +96,42 @@ export function BloomProvider({
         applyBloomColorWrite(obj, enabled);
       }
     },
-    [defaultGroup, enabled],
+    [defaultGroup, enabled, selections],
   );
 
-  const unregister = React.useCallback((obj: Object3D | null | undefined) => {
-    if (!obj) return;
-    const group = objectGroupRef.current.get(obj);
-    if (!group) return;
+  const unregister = React.useCallback(
+    (obj: Object3D | null | undefined) => {
+      if (!obj) return;
+      const group = objectGroupRef.current.get(obj);
+      if (!group) return;
 
-    const selection = selectionsRef.current.get(group);
-    if (selection) removeObjectFromSelection(selection, obj);
-    objectGroupRef.current.delete(obj);
+      const selection = selections.get(group);
+      if (selection) removeObjectFromSelection(selection, obj);
+      objectGroupRef.current.delete(obj);
 
-    restoreColorWriteState(obj);
-    restoreLayerMasks(obj);
-  }, []);
+      restoreColorWriteState(obj);
+      restoreLayerMasks(obj);
+    },
+    [selections],
+  );
 
-  const getSelectionLayerMask = useCallback(() => computeLayerMask(selectionsRef.current), []);
+  const getSelectionLayerMask = useCallback(() => computeLayerMask(selections), [selections]);
 
-  const enableCameraLayers = useCallback((camera: Camera): number => {
-    if (!camera?.layers) return 0;
-    const prev = camera.layers.mask;
-    const mask = computeLayerMask(selectionsRef.current);
-    try {
-      camera.layers.mask = prev | mask;
-    } catch (error) {
-      // Expected: Camera layers may be read-only in some contexts
-      reportMaterialError('enableCameraLayers', 'camera', error);
-    }
-    return prev;
-  }, []);
+  const enableCameraLayers = useCallback(
+    (camera: Camera): number => {
+      if (!camera?.layers) return 0;
+      const prev = camera.layers.mask;
+      const mask = computeLayerMask(selections);
+      try {
+        camera.layers.mask = prev | mask;
+      } catch (error) {
+        // Expected: Camera layers may be read-only in some contexts
+        reportMaterialError('enableCameraLayers', 'camera', error);
+      }
+      return prev;
+    },
+    [selections],
+  );
 
   // Sync colorWrite when enabled state changes
   React.useEffect(() => {
@@ -136,13 +142,21 @@ export function BloomProvider({
     () => ({
       enabled,
       defaultGroup,
-      selections: selectionsRef.current,
+      selections,
       register,
       unregister,
       getSelectionLayerMask,
       enableCameraLayers,
     }),
-    [enabled, defaultGroup, register, unregister, getSelectionLayerMask, enableCameraLayers],
+    [
+      enabled,
+      defaultGroup,
+      selections,
+      register,
+      unregister,
+      getSelectionLayerMask,
+      enableCameraLayers,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children ?? null}</Ctx.Provider>;

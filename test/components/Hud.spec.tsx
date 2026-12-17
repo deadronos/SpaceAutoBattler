@@ -20,6 +20,10 @@ vi.mock('../../src/hooks/useWorkerShipCounts', () => ({
   useWorkerShipCounts: vi.fn(() => null),
 }));
 
+vi.mock('../../src/hooks/useWorkerHudTelemetry', () => ({
+  useWorkerHudTelemetry: vi.fn(() => null),
+}));
+
 vi.mock('../../src/app/uiStore', () => ({
   useUiStore: vi.fn(),
 }));
@@ -54,6 +58,8 @@ describe('Hud', () => {
   const selectShip = vi.fn();
   let mockUiState: {
     hudHealthBarsEnabled: boolean;
+    aiDebugEnabled?: boolean;
+    explosionDebugEnabled?: boolean;
     selectedShipId: number | null;
     cameraFollowEnabled: boolean;
     paused: boolean;
@@ -284,5 +290,25 @@ describe('Hud', () => {
     render(<Hud />);
 
     expect(screen.getByTestId('error-counts-panel')).toBeTruthy();
+  });
+
+  it('lazy-loads debug overlays only when their toggles are enabled', async () => {
+    (GameContext.useOptionalGameState as any).mockReturnValue({
+      queries: {
+        ships: {},
+      },
+    });
+    (ArchetypeHooks.useArchetypeEntities as any).mockReturnValue([]);
+
+    const { rerender } = render(<Hud />);
+    expect(screen.queryByTestId('ai-debug-overlay')).toBeNull();
+    expect(screen.queryByTestId('explosion-debug-overlay')).toBeNull();
+
+    mockUiState.aiDebugEnabled = true;
+    mockUiState.explosionDebugEnabled = true;
+    rerender(<Hud />);
+
+    expect(await screen.findByTestId('ai-debug-overlay')).toBeTruthy();
+    expect(await screen.findByTestId('explosion-debug-overlay')).toBeTruthy();
   });
 });

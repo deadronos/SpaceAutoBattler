@@ -51,7 +51,7 @@ const TEMP_MATRIX = new Matrix4();
  * @param {Partial<Record<string, number>>} [params.capacityByType] - Optional capacity overrides per type.
  * @param {number} params.defaultCapacity - Default capacity per group.
  * @param {number} params.maxTotal - Maximum total rendered projectiles.
- * @returns {React.MutableRefObject<Map<string, ProjectileGroupState>>} Ref to the projectile group registry.
+ * @returns {Map<string, ProjectileGroupState>} The projectile group registry.
  */
 export function useProjectileInstancedGroups(params: {
   projectiles: ProjectileEntity[];
@@ -59,9 +59,9 @@ export function useProjectileInstancedGroups(params: {
   capacityByType?: Partial<Record<string, number>>;
   defaultCapacity: number;
   maxTotal: number;
-}): React.MutableRefObject<Map<string, ProjectileGroupState>> {
+}): Map<string, ProjectileGroupState> {
   const { projectiles, state, capacityByType, defaultCapacity, maxTotal } = params;
-  const groupsRef = useRef<Map<string, ProjectileGroupState>>(new Map());
+  const [groups] = useState<Map<string, ProjectileGroupState>>(() => new Map());
   const [, forceRender] = useState(0);
   const warningStateRef = useRef(createSaturationWarningState());
   const frameRef = useRef(0);
@@ -71,10 +71,10 @@ export function useProjectileInstancedGroups(params: {
   const tempSphereRef = useRef(new Sphere());
   const tempBeamCenterRef = useRef(new Vector3());
 
-  const ensureGroup = useCallback(
-    (key: string): ProjectileGroupState => {
-      const existing = groupsRef.current.get(key);
-      if (existing) return existing;
+  const createAndRegisterGroup = useCallback(
+    (key: string): { group: ProjectileGroupState; created: boolean } => {
+      const existing = groups.get(key);
+      if (existing) return { group: existing, created: false };
       const resolvedCapacity = Math.max(1, capacityByType?.[key] ?? defaultCapacity);
       const geometry = getProjectileGeometry(key);
       const info = resolveProjectileInfo(key);
@@ -97,11 +97,21 @@ export function useProjectileInstancedGroups(params: {
         maxIndex: -1,
         info,
       };
-      groupsRef.current.set(key, group);
-      forceRender((n) => n + 1);
+      groups.set(key, group);
+      return { group, created: true };
+    },
+    [capacityByType, defaultCapacity, groups],
+  );
+
+  const ensureGroup = useCallback(
+    (key: string): ProjectileGroupState => {
+      const { group, created } = createAndRegisterGroup(key);
+      if (created) {
+        forceRender((n) => n + 1);
+      }
       return group;
     },
-    [capacityByType, defaultCapacity],
+    [createAndRegisterGroup],
   );
 
   useEffect(() => {
@@ -111,10 +121,16 @@ export function useProjectileInstancedGroups(params: {
         projectile.projectile.renderKey ?? projectile.projectile.bulletType ?? 'bullet:laser';
       keys.add(key);
     }
+    let added = false;
     for (const key of keys) {
-      ensureGroup(key);
+      if (createAndRegisterGroup(key).created) {
+        added = true;
+      }
     }
-  }, [projectiles, ensureGroup]);
+    if (added) {
+      queueMicrotask(() => forceRender((n) => n + 1));
+    }
+  }, [projectiles, createAndRegisterGroup]);
   useFrame((r3fState) => {
     frameRef.current += 1;
     const frameId = frameRef.current;
@@ -146,7 +162,7 @@ export function useProjectileInstancedGroups(params: {
     let totalAllocated = 0;
     let saturated = false;
 
-    for (const group of groupsRef.current.values()) {
+    for (const group of groups.values()) {
       group.manager.beginFrame();
       group.maxIndex = -1;
     }
@@ -239,7 +255,7 @@ export function useProjectileInstancedGroups(params: {
       }
     }
 
-    for (const group of groupsRef.current.values()) {
+    for (const group of groups.values()) {
       const mesh = group.meshRef.current;
       if (!mesh) continue;
       const summary = group.manager.endFrame();
@@ -254,5 +270,5 @@ export function useProjectileInstancedGroups(params: {
     });
   });
 
-  return groupsRef;
+  return groups;
 }

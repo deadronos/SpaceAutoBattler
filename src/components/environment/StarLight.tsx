@@ -20,6 +20,13 @@ const DEFAULT_FILL_INTENSITY = 0.3;
 const DEFAULT_ENV_INTENSITY = 0.45;
 const LIGHTFORMER_RADIUS = 10;
 
+function assignExternalLightRef(
+  externalLightRef: React.RefObject<DirectionalLight | null>,
+  light: DirectionalLight,
+): void {
+  (externalLightRef as React.MutableRefObject<DirectionalLight | null>).current = light;
+}
+
 export function applyStarLightShadowSettings(
   light: DirectionalLight,
   target: Object3D,
@@ -147,8 +154,7 @@ export function StarLight({
     // Mirror the internal ref into the optional external ref so parents can access it
     if (externalLightRef) {
       try {
-        // oxlint-disable-next-line @typescript-eslint/no-explicit-any
-        (externalLightRef as any).current = light;
+        assignExternalLightRef(externalLightRef, light);
       } catch (error) {
         reportLifecycleError('update', 'StarLightRef', undefined, error);
       }

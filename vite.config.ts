@@ -53,22 +53,12 @@ function createGlslRawPlugin(): Plugin {
   };
 }
 
-function createManualChunks(id: string): string | undefined {
-  if (!id.includes(`${path.sep}node_modules${path.sep}`)) return undefined;
-
-  if (id.includes(`${path.sep}@dimforge${path.sep}rapier3d-compat${path.sep}`)) return 'rapier';
-  if (id.includes(`${path.sep}three${path.sep}`)) return 'three';
-  if (id.includes(`${path.sep}postprocessing${path.sep}`)) return 'postprocessing';
-
-  return 'vendors';
-}
-
 function createOutputConfig(isProd: boolean): UserConfig['build'] {
   return {
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: !isProd,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         index: path.resolve(process.cwd(), 'index.html'),
         spaceautobattler: path.resolve(process.cwd(), 'spaceautobattler.html'),
@@ -111,7 +101,50 @@ function createOutputConfig(isProd: boolean): UserConfig['build'] {
 
           return isProd ? 'assets/[name].[hash][extname]' : 'assets/[name][extname]';
         },
-        manualChunks: createManualChunks,
+        codeSplitting: {
+          groups: [
+            {
+              name: 'rapier',
+              test: /[/\\]node_modules[/\\](?:@dimforge[/\\]rapier3d-compat|[^/\\]*rapier3d-compat)[/\\]/,
+              priority: 50,
+            },
+            {
+              name: 'react',
+              test: /[/\\]node_modules[/\\](?:react|react-dom|scheduler)[/\\]/,
+              priority: 45,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'three',
+              test: /[/\\]node_modules[/\\]three[/\\]/,
+              priority: 40,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'r3f',
+              test: /[/\\]node_modules[/\\](?:@react-three[/\\]|three-stdlib[/\\]|its-fine[/\\]|react-reconciler[/\\]|suspend-react[/\\]|@react-spring[/\\]|troika-[^/\\]*[/\\]|camera-controls[/\\]|maath[/\\]|meshline[/\\])/,
+              priority: 30,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'postprocessing',
+              test: /[/\\]node_modules[/\\](?:postprocessing|n8ao)[/\\]/,
+              priority: 25,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'debug-tools',
+              test: /[/\\]node_modules[/\\](?:r3f-perf|stats-gl)[/\\]/,
+              priority: 25,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: 'vendors',
+              test: /[/\\]node_modules[/\\]/,
+              priority: 10,
+            },
+          ],
+        },
       },
     },
   };

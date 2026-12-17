@@ -71,7 +71,7 @@ export function ProjectilesInstancedLayer({
 }: ProjectilesInstancedLayerProps): React.ReactElement {
   const projectiles = useArchetypeEntities<ProjectileEntity>(archetype);
   const state = useGameState();
-  const groupsRef = useProjectileInstancedGroups({
+  const groups = useProjectileInstancedGroups({
     projectiles,
     state,
     capacityByType,
@@ -81,7 +81,7 @@ export function ProjectilesInstancedLayer({
 
   return (
     <>
-      {Array.from(groupsRef.current.values()).map((group) => (
+      {Array.from(groups.values()).map((group) => (
         <ProjectileGroupMesh key={group.key} group={group} />
       ))}
     </>

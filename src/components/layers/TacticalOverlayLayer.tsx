@@ -15,6 +15,32 @@ export interface TacticalOverlayLayerProps {
   selectedShipId: number | null;
 }
 
+function updateTacticalOverlayFrame(
+  resources: {
+    positions: Float32Array;
+    colors: Float32Array;
+    positionAttr: Float32BufferAttribute;
+    colorAttr: Float32BufferAttribute;
+    geometry: BufferGeometry;
+  },
+  state: NonNullable<ReturnType<typeof useOptionalGameState>>,
+  selectedShipId: number | null,
+): void {
+  const { vertexCount } = populateTacticalOverlayBuffers({
+    ships: state.queries.ships.entities,
+    shipById: state.shipById,
+    selectedShipId,
+    positions: resources.positions,
+    colors: resources.colors,
+  });
+
+  if (vertexCount > 0) {
+    resources.positionAttr.needsUpdate = true;
+    resources.colorAttr.needsUpdate = true;
+  }
+  resources.geometry.setDrawRange(0, vertexCount);
+}
+
 /**
  * Lightweight R3F layer rendering pre-allocated `LineSegments` for tactical
  * engagement lines and weapon range rings. Updates in `useFrame` only when
@@ -69,19 +95,7 @@ export function TacticalOverlayLayer({
       return;
     }
 
-    const { vertexCount } = populateTacticalOverlayBuffers({
-      ships: state.queries.ships.entities,
-      shipById: state.shipById,
-      selectedShipId,
-      positions: resources.positions,
-      colors: resources.colors,
-    });
-
-    if (vertexCount > 0) {
-      resources.positionAttr.needsUpdate = true;
-      resources.colorAttr.needsUpdate = true;
-    }
-    resources.geometry.setDrawRange(0, vertexCount);
+    updateTacticalOverlayFrame(resources, state, selectedShipId);
   });
 
   return (

@@ -88,15 +88,32 @@ export function AfterActionReportModal({
   onClose,
   onRematch,
 }: AfterActionReportModalProps): React.ReactElement | null {
+  if (!open || !report) {
+    return null;
+  }
+
+  return (
+    <AfterActionReportModalContent
+      report={report}
+      shareUrl={shareUrl}
+      onClose={onClose}
+      onRematch={onRematch}
+    />
+  );
+}
+
+function AfterActionReportModalContent({
+  report,
+  shareUrl,
+  onClose,
+  onRematch,
+}: Omit<AfterActionReportModalProps, 'open' | 'report'> & {
+  report: NonNullable<AfterActionReportModalProps['report']>;
+}): React.ReactElement {
   const titleId = useId();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!open) {
-      setCopied(false);
-      return;
-    }
-
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         onClose();
@@ -107,17 +124,13 @@ export function AfterActionReportModal({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [onClose]);
 
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
-
-  if (!open || !report) {
-    return null;
-  }
 
   const resolvedShareUrl = shareUrl ?? (typeof window !== 'undefined' ? window.location.href : '');
 

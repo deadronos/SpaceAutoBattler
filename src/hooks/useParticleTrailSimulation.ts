@@ -36,6 +36,73 @@ export function computeTrailLodFactor(
   return 1 - t * t * (3 - 2 * t);
 }
 
+function commitTrailInstanceCount(
+  trailResources: ParticleTrailResources,
+  mesh: { visible: boolean },
+  filledCount: number,
+): void {
+  trailResources.geometry.instanceCount = filledCount;
+  mesh.visible = filledCount > 0;
+}
+
+function resetTrailResources(
+  trailResources: ParticleTrailResources,
+  mesh: { visible: boolean } | null,
+): void {
+  trailResources.geometry.instanceCount = 0;
+  if (mesh) {
+    mesh.visible = false;
+  }
+}
+
+function writeTrailParticleInstance(
+  trailResources: ParticleTrailResources,
+  idx: number,
+  anchor: Vector3,
+  backward: Vector3,
+  rng: SeededRng,
+  backwardMin: number,
+  backwardMax: number,
+  lateralJitter: number,
+  longitudinalJitter: number,
+  scaleJitter: number,
+  lifetimeBase: number,
+  accumulatedTime: number,
+  lodFactor: number,
+): void {
+  const base3 = idx * 3;
+  trailResources.arrays.spawnPosition[base3] = anchor.x;
+  trailResources.arrays.spawnPosition[base3 + 1] = anchor.y;
+  trailResources.arrays.spawnPosition[base3 + 2] = anchor.z;
+
+  const speed = backwardMin + rng.next() * (backwardMax - backwardMin);
+  const jitterX = (rng.next() - 0.5) * 2 * lateralJitter;
+  const jitterY = (rng.next() - 0.5) * 2 * lateralJitter;
+  const jitterZ = (rng.next() - 0.5) * 2 * longitudinalJitter;
+
+  trailResources.arrays.velocity[base3] = backward.x * speed + jitterX;
+  trailResources.arrays.velocity[base3 + 1] = backward.y * speed + jitterY;
+  trailResources.arrays.velocity[base3 + 2] = backward.z * speed + jitterZ;
+
+  const lifetimeJitter = 1 - scaleJitter + rng.next() * 2 * scaleJitter;
+  trailResources.arrays.lifetime[idx] = lifetimeBase * lifetimeJitter;
+  trailResources.arrays.spawnTime[idx] = accumulatedTime;
+  trailResources.arrays.scale[idx] =
+    (1 - scaleJitter + rng.next() * 2 * scaleJitter) * (0.35 + 0.65 * lodFactor);
+}
+
+function syncTrailUniforms(trailResources: ParticleTrailResources, accumulatedTime: number): void {
+  if (trailResources.material.uniforms.uTime) {
+    trailResources.material.uniforms.uTime.value = accumulatedTime;
+  }
+  if (trailResources.material.uniforms.uLodFadeStart) {
+    trailResources.material.uniforms.uLodFadeStart.value = TRAIL_LOD_FADE_START;
+  }
+  if (trailResources.material.uniforms.uLodFadeEnd) {
+    trailResources.material.uniforms.uLodFadeEnd.value = TRAIL_LOD_FADE_END;
+  }
+}
+
 /**
  * Per-frame particle trail simulation for ship thrusters.
  * Owns the trail instance buffers' spawn bookkeeping, anchor caches, and RNG state.
@@ -75,10 +142,7 @@ export function useParticleTrailSimulation(
   useEffect(() => {
     nextParticleIndex.current = 0;
     filledCount.current = 0;
-    trailResources.geometry.instanceCount = 0;
-    if (meshRef.current) {
-      meshRef.current.visible = false;
-    }
+    resetTrailResources(trailResources, meshRef.current);
   }, [trailResources]);
 
   const resolveThrusterAnchorsWorld = (ship: ShipEntity): Vector3[] => {
@@ -138,15 +202,7 @@ export function useParticleTrailSimulation(
       }
     }
 
-    if (trailResources.material.uniforms.uTime) {
-      trailResources.material.uniforms.uTime.value = accumulatedTimeRef.current;
-    }
-    if (trailResources.material.uniforms.uLodFadeStart) {
-      trailResources.material.uniforms.uLodFadeStart.value = TRAIL_LOD_FADE_START;
-    }
-    if (trailResources.material.uniforms.uLodFadeEnd) {
-      trailResources.material.uniforms.uLodFadeEnd.value = TRAIL_LOD_FADE_END;
-    }
+    syncTrailUniforms(trailResources, accumulatedTimeRef.current);
 
     // Update Frustum
     // We update every frame because the camera moves
@@ -232,26 +288,21 @@ export function useParticleTrailSimulation(
             frameFirstParticleIndex = idx;
           }
           spawnedParticleCount++;
-          const base3 = idx * 3;
-
-          trailResources.arrays.spawnPosition[base3] = anchor.x;
-          trailResources.arrays.spawnPosition[base3 + 1] = anchor.y;
-          trailResources.arrays.spawnPosition[base3 + 2] = anchor.z;
-
-          const speed = backwardMin + rngRef.current.next() * (backwardMax - backwardMin);
-          const jitterX = (rngRef.current.next() - 0.5) * 2 * lateralJitter;
-          const jitterY = (rngRef.current.next() - 0.5) * 2 * lateralJitter;
-          const jitterZ = (rngRef.current.next() - 0.5) * 2 * longitudinalJitter;
-
-          trailResources.arrays.velocity[base3] = backward.x * speed + jitterX;
-          trailResources.arrays.velocity[base3 + 1] = backward.y * speed + jitterY;
-          trailResources.arrays.velocity[base3 + 2] = backward.z * speed + jitterZ;
-
-          const lifetimeJitter = 1 - scaleJitter + rngRef.current.next() * 2 * scaleJitter;
-          trailResources.arrays.lifetime[idx] = lifetimeBase * lifetimeJitter;
-          trailResources.arrays.spawnTime[idx] = accumulatedTimeRef.current;
-          trailResources.arrays.scale[idx] =
-            (1 - scaleJitter + rngRef.current.next() * 2 * scaleJitter) * (0.35 + 0.65 * lodFactor);
+          writeTrailParticleInstance(
+            trailResources,
+            idx,
+            anchor,
+            backward,
+            rngRef.current,
+            backwardMin,
+            backwardMax,
+            lateralJitter,
+            longitudinalJitter,
+            scaleJitter,
+            lifetimeBase,
+            accumulatedTimeRef.current,
+            lodFactor,
+          );
 
           nextParticleIndex.current = (nextParticleIndex.current + 1) % maxParticles;
           if (filledCount.current < maxParticles) {
@@ -310,8 +361,7 @@ export function useParticleTrailSimulation(
       );
     }
 
-    trailResources.geometry.instanceCount = filledCount.current;
-    mesh.visible = filledCount.current > 0;
+    commitTrailInstanceCount(trailResources, mesh, filledCount.current);
   });
 
   return meshRef;
