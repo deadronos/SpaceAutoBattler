@@ -46,37 +46,6 @@ function progressionShipsEqual(a: ProgressionPanelShip, b: ProgressionPanelShip)
   return true;
 }
 
-/**
- * Reconciles freshly built panel rows against a per-id cache, reusing the
- * previous object reference whenever the row is field-equal. This keeps `ship`
- * props referentially stable across 250 ms re-renders so memoized cards can
- * skip work. Ids that disappeared are evicted from the cache.
- */
-function reconcileProgressionPanelShips(
-  cache: Map<number, ProgressionPanelShip>,
-  next: readonly ProgressionPanelShip[],
-): ProgressionPanelShip[] {
-  const seen = new Set<number>();
-  const reconciled: ProgressionPanelShip[] = [];
-
-  for (const entry of next) {
-    seen.add(entry.id);
-    const previous = cache.get(entry.id);
-    if (previous && progressionShipsEqual(previous, entry)) {
-      reconciled.push(previous);
-    } else {
-      cache.set(entry.id, entry);
-      reconciled.push(entry);
-    }
-  }
-
-  for (const id of cache.keys()) {
-    if (!seen.has(id)) cache.delete(id);
-  }
-
-  return reconciled;
-}
-
 export function ProgressionPanel(): React.ReactElement | null {
   const state = useOptionalGameState();
   const enabled = useUiStore((s) => s.progressionPanelEnabled);
@@ -89,8 +58,6 @@ export function ProgressionPanel(): React.ReactElement | null {
   const [dragging, setDragging] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const posRef = useRef(position);
-  // Per-ship cache so unchanged rows keep referential identity across ticks.
-  const progressionCacheRef = useRef<Map<number, ProgressionPanelShip>>(new Map());
   useEffect(() => {
     posRef.current = position;
   }, [position]);
@@ -166,8 +133,7 @@ export function ProgressionPanel(): React.ReactElement | null {
     if (!enabled || !state) return null;
 
     const ships = state.queries.ships.entities as ShipEntity[];
-    const built = buildProgressionPanelData(ships, state.progressionEvents);
-    return reconcileProgressionPanelShips(progressionCacheRef.current, built);
+    return buildProgressionPanelData(ships, state.progressionEvents);
   })();
 
   // Wall-clock bucket (1s resolution) updated on each refresh interval so
@@ -218,79 +184,82 @@ export function ProgressionPanel(): React.ReactElement | null {
   );
 }
 
-const ShipProgressionCard = memo(function ShipProgressionCard({
-  ship,
-  nowBucket,
-}: {
-  ship: ProgressionPanelShip;
-  nowBucket: number;
-}): React.ReactElement {
-  const [expanded, setExpanded] = useState(false);
-  const eventsId = useId();
+const ShipProgressionCard = memo(
+  function ShipProgressionCard({
+    ship,
+    nowBucket,
+  }: {
+    ship: ProgressionPanelShip;
+    nowBucket: number;
+  }): React.ReactElement {
+    const [expanded, setExpanded] = useState(false);
+    const eventsId = useId();
 
-  const progressPercent = ship.xpToNext > 0 ? (ship.xp / ship.xpToNext) * 100 : 100;
-  const teamClass = `ship-progression-card ship-progression-card--${ship.team}`;
-  const fillRef = useRef<HTMLDivElement | null>(null);
+    const progressPercent = ship.xpToNext > 0 ? (ship.xp / ship.xpToNext) * 100 : 100;
+    const teamClass = `ship-progression-card ship-progression-card--${ship.team}`;
+    const fillRef = useRef<HTMLDivElement | null>(null);
 
-  const handleHeaderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setExpanded((value) => !value);
-    }
-  };
+    const handleHeaderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setExpanded((value) => !value);
+      }
+    };
 
-  // Update progress fill width via DOM to avoid inline JSX style props
-  useEffect(() => {
-    const node = fillRef.current;
-    if (!node) return;
-    const clamped = clamp(progressPercent, 0, 100);
-    node.style.width = `${clamped}%`;
-  }, [progressPercent]);
+    // Update progress fill width via DOM to avoid inline JSX style props
+    useEffect(() => {
+      const node = fillRef.current;
+      if (!node) return;
+      const clamped = clamp(progressPercent, 0, 100);
+      node.style.width = `${clamped}%`;
+    }, [progressPercent]);
 
-  return (
-    <div className={teamClass}>
-      <div
-        className="ship-progression-card__header"
-        role="button"
-        tabIndex={0}
-        aria-expanded={expanded}
-        aria-controls={eventsId}
-        aria-label={`${expanded ? 'Collapse' : 'Expand'} events for ${ship.name}`}
-        onClick={() => setExpanded(!expanded)}
-        onKeyDown={handleHeaderKeyDown}
-      >
-        <div className="ship-progression-card__info">
-          <span className="ship-progression-card__name">{ship.name}</span>
-          <span className="ship-progression-card__level">Lv {ship.level}</span>
-        </div>
-        <div className="ship-progression-card__xp">
-          <div className="ship-progression-card__xp-text">
-            {formatXP(ship.xp)} / {formatXP(ship.xpToNext)} XP
+    return (
+      <div className={teamClass}>
+        <div
+          className="ship-progression-card__header"
+          role="button"
+          tabIndex={0}
+          aria-expanded={expanded}
+          aria-controls={eventsId}
+          aria-label={`${expanded ? 'Collapse' : 'Expand'} events for ${ship.name}`}
+          onClick={() => setExpanded(!expanded)}
+          onKeyDown={handleHeaderKeyDown}
+        >
+          <div className="ship-progression-card__info">
+            <span className="ship-progression-card__name">{ship.name}</span>
+            <span className="ship-progression-card__level">Lv {ship.level}</span>
           </div>
-          <div className="ship-progression-card__progress-bar">
-            <div className="ship-progression-card__progress-fill" ref={fillRef} />
+          <div className="ship-progression-card__xp">
+            <div className="ship-progression-card__xp-text">
+              {formatXP(ship.xp)} / {formatXP(ship.xpToNext)} XP
+            </div>
+            <div className="ship-progression-card__progress-bar">
+              <div className="ship-progression-card__progress-fill" ref={fillRef} />
+            </div>
           </div>
+          <span className="ship-progression-card__toggle" aria-hidden="true">
+            {expanded ? '−' : '+'}
+          </span>
         </div>
-        <span className="ship-progression-card__toggle" aria-hidden="true">
-          {expanded ? '−' : '+'}
-        </span>
+        {expanded && (
+          <div id={eventsId} className="ship-progression-card__events">
+            {ship.events.length > 0 ? (
+              <ul className="progression-events">
+                {ship.events.map((event, index) => (
+                  <EventRow key={`${ship.id}-${index}`} event={event} nowBucket={nowBucket} />
+                ))}
+              </ul>
+            ) : (
+              <p className="progression-events--empty">No recent events</p>
+            )}
+          </div>
+        )}
       </div>
-      {expanded && (
-        <div id={eventsId} className="ship-progression-card__events">
-          {ship.events.length > 0 ? (
-            <ul className="progression-events">
-              {ship.events.map((event, index) => (
-                <EventRow key={`${ship.id}-${index}`} event={event} nowBucket={nowBucket} />
-              ))}
-            </ul>
-          ) : (
-            <p className="progression-events--empty">No recent events</p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-});
+    );
+  },
+  (prev, next) => prev.nowBucket === next.nowBucket && progressionShipsEqual(prev.ship, next.ship),
+);
 
 function EventRow({
   event,

@@ -53,10 +53,10 @@ export function ShipLODManager({
   impostorCapacity = DEFAULT_IMPOSTOR_CAPACITY,
 }: ShipLODManagerProps): ReactElement {
   const { camera } = useThree();
-  const lodStateRef = useRef(new Map<number, LodLevel>());
+  const [lodState] = useState(() => new Map<number, LodLevel>());
   const shipsRef = useRef<readonly ShipEntity[]>(ships);
   const thresholdsRef = useRef({ distanceThreshold, hysteresis });
-  const buffersRef = useRef<LodPartitionBuffer[]>(
+  const [buffers] = useState<LodPartitionBuffer[]>(() =>
     Array.from({ length: LOD_BUFFER_COUNT }, () => createLodPartitionBuffer()),
   );
   // `committedIndexRef` tracks the buffer referenced by the last committed
@@ -71,8 +71,8 @@ export function ShipLODManager({
       camera.position,
       distanceThreshold,
       hysteresis,
-      lodStateRef.current,
-      buffersRef.current[0]!,
+      lodState,
+      buffers[0]!,
     ),
   );
 
@@ -85,32 +85,34 @@ export function ShipLODManager({
   }, [distanceThreshold, hysteresis]);
 
   useEffect(() => {
-    const index = buffersRef.current.indexOf(partition as LodPartitionBuffer);
+    const index = buffers.indexOf(partition as LodPartitionBuffer);
     if (index >= 0) {
       committedIndexRef.current = index;
       pendingIndexRef.current = null;
     }
-  }, [partition]);
+  }, [buffers, partition]);
 
-  const updatePartition = useCallback((cameraPosition: Vector3) => {
-    const buffers = buffersRef.current;
-    const committedIndex = committedIndexRef.current;
-    const pendingIndex = pendingIndexRef.current;
-    const decidedIndex = pendingIndex ?? committedIndex;
-    const writeIndex = pickWriteIndex(committedIndex, pendingIndex);
-    const next = partitionShipsByDistanceInto(
-      shipsRef.current,
-      cameraPosition,
-      thresholdsRef.current.distanceThreshold,
-      thresholdsRef.current.hysteresis,
-      lodStateRef.current,
-      buffers[writeIndex]!,
-    );
-    if (!partitionsEqual(buffers[decidedIndex]!, next)) {
-      pendingIndexRef.current = writeIndex;
-      setPartition(next);
-    }
-  }, []);
+  const updatePartition = useCallback(
+    (cameraPosition: Vector3) => {
+      const committedIndex = committedIndexRef.current;
+      const pendingIndex = pendingIndexRef.current;
+      const decidedIndex = pendingIndex ?? committedIndex;
+      const writeIndex = pickWriteIndex(committedIndex, pendingIndex);
+      const next = partitionShipsByDistanceInto(
+        shipsRef.current,
+        cameraPosition,
+        thresholdsRef.current.distanceThreshold,
+        thresholdsRef.current.hysteresis,
+        lodState,
+        buffers[writeIndex]!,
+      );
+      if (!partitionsEqual(buffers[decidedIndex]!, next)) {
+        pendingIndexRef.current = writeIndex;
+        setPartition(next);
+      }
+    },
+    [buffers, lodState],
+  );
 
   useEffect(() => {
     updatePartition(camera.position);

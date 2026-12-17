@@ -53,12 +53,8 @@ export function MuzzleFlashInstancedLayer({
 }: MuzzleFlashInstancedLayerProps): React.ReactElement {
   const turrets = useArchetypeEntities<TurretEntity>(archetype);
   const meshRef = useRef<InstancedMesh>(null);
-  const managerRef = useRef(
-    createInstancedLayerManager<MuzzleFlash>(
-      // meshRef will be attached by React after render; manager init is lazy
-      meshRef,
-      { capacity, supportsInstanceColor: true, baseColor: DEFAULT_COLOR },
-    ),
+  const managerRef = useRef<ReturnType<typeof createInstancedLayerManager<MuzzleFlash>> | null>(
+    null,
   );
   const warningStateRef = useRef(createSaturationWarningState());
   const frameRef = useRef(0);
@@ -74,12 +70,20 @@ export function MuzzleFlashInstancedLayer({
 
   useEffect(() => {
     // Ensure manager initializes attributes once the mesh is mounted
-    const manager = managerRef.current;
+    const manager = createInstancedLayerManager<MuzzleFlash>(meshRef, {
+      capacity,
+      supportsInstanceColor: true,
+      baseColor: DEFAULT_COLOR,
+    });
+    managerRef.current = manager;
     manager.initMesh();
     return () => {
       manager.dispose();
+      if (managerRef.current === manager) {
+        managerRef.current = null;
+      }
     };
-  }, []);
+  }, [capacity]);
 
   useEffect(
     () => () => {
@@ -102,6 +106,7 @@ export function MuzzleFlashInstancedLayer({
     if (!mesh) return;
 
     const manager = managerRef.current;
+    if (!manager) return;
     manager.beginFrame();
     let maxIndex = -1;
     let saturated = false;

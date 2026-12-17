@@ -9,6 +9,24 @@ import { SHADER_MAX_RIPPLES } from './shieldHexShaders.js';
 
 const DEFAULT_RIPPLE_DIR = new Vector3(0, 0, 1);
 
+function advanceShieldHexTime(uniforms: ShieldHexUniforms, dt: number): void {
+  uniforms.uTime.value += dt;
+}
+
+function syncShieldHexOpacity(uniforms: ShieldHexUniforms, opacity: number): void {
+  uniforms.uOpacity.value = Math.max(0, Math.min(1, opacity));
+}
+
+function syncShieldHexTeam(uniforms: ShieldHexUniforms, team: Team): void {
+  uniforms.uTint.value.copy(
+    colorFromConfig(team === 'blue' ? TEAM_COLORS.blue : SHIELD_TUNING.redTint),
+  );
+  uniforms.uTeamIsRed.value = team === 'red' ? 1.0 : 0.0;
+  uniforms.uEnableRedBoost.value = SHIELD_TUNING.enableRedBoost ? 1.0 : 0.0;
+  uniforms.uRedBoostPow.value = SHIELD_TUNING.redBoostPower;
+  uniforms.uRedBoostMul.value = SHIELD_TUNING.redBoostMultiplier;
+}
+
 /**
  * Drives a shield hex material's uniforms: advances time each frame, and syncs
  * opacity, team tint, and the packed ripple data (dir/amp/t0) from props.
@@ -30,7 +48,7 @@ export function useShieldHexUniforms(
 
   const handleFrame = useCallback(
     (_state: unknown, dt: number) => {
-      uniforms.uTime.value += dt;
+      advanceShieldHexTime(uniforms, dt);
     },
     [uniforms],
   );
@@ -38,17 +56,11 @@ export function useShieldHexUniforms(
   useFrame(handleFrame);
 
   useEffect(() => {
-    uniforms.uOpacity.value = Math.max(0, Math.min(1, opacity));
+    syncShieldHexOpacity(uniforms, opacity);
   }, [opacity, uniforms]);
 
   useEffect(() => {
-    uniforms.uTint.value.copy(
-      colorFromConfig(team === 'blue' ? TEAM_COLORS.blue : SHIELD_TUNING.redTint),
-    );
-    uniforms.uTeamIsRed.value = team === 'red' ? 1.0 : 0.0;
-    uniforms.uEnableRedBoost.value = SHIELD_TUNING.enableRedBoost ? 1.0 : 0.0;
-    uniforms.uRedBoostPow.value = SHIELD_TUNING.redBoostPower;
-    uniforms.uRedBoostMul.value = SHIELD_TUNING.redBoostMultiplier;
+    syncShieldHexTeam(uniforms, team);
   }, [team, uniforms]);
 
   useEffect(() => {

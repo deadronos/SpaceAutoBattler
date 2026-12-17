@@ -334,18 +334,33 @@ export function FleetComposerPanel({
   onClose,
   onLaunch,
 }: FleetComposerPanelProps): React.ReactElement | null {
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <FleetComposerModalContent
+      budget={budget}
+      initialBlue={initialBlue}
+      initialRed={initialRed}
+      onClose={onClose}
+      onLaunch={onLaunch}
+    />
+  );
+}
+
+function FleetComposerModalContent({
+  budget,
+  initialBlue,
+  initialRed,
+  onClose,
+  onLaunch,
+}: Omit<FleetComposerPanelProps, 'open'> & { budget: number }): React.ReactElement {
   const titleId = useId();
   const [blueSpec, setBlueSpec] = useState<TeamFleetSpec>(() => getDefaultSpec(initialBlue));
   const [redSpec, setRedSpec] = useState<TeamFleetSpec>(() => getDefaultSpec(initialRed));
 
   useEffect(() => {
-    if (!open) return;
-    setBlueSpec(getDefaultSpec(initialBlue));
-    setRedSpec(getDefaultSpec(initialRed));
-  }, [open, initialBlue, initialRed]);
-
-  useEffect(() => {
-    if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -355,15 +370,11 @@ export function FleetComposerPanel({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [onClose]);
 
   const handleLaunch = useCallback(() => {
     onLaunch(cloneTeamFleetSpec(blueSpec), cloneTeamFleetSpec(redSpec));
   }, [blueSpec, redSpec, onLaunch]);
-
-  if (!open) {
-    return null;
-  }
 
   const effectiveBudget = Number.isFinite(budget) && budget >= 0 ? budget : DEFAULT_FLEET_BUDGET;
   const blueValid =

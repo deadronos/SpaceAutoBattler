@@ -32,13 +32,29 @@ export function useStarMaterial(
 
   const shaderMaterial = useMemo<ShaderMaterial | null>(() => {
     try {
-      const mat = createMainSequenceStarMaterial({
+      return createMainSequenceStarMaterial({
         organic: null,
         noise: null,
         vertexShader: vertexShaderOverride,
       });
-      shaderMaterialRef.current = mat;
+    } catch (error) {
+      console.warn(
+        '[StarDisk] Failed to create main sequence star material. Falling back to basic material.',
+        error,
+      );
+      return null;
+    }
+    // `qualityTier` is intentionally part of the key: the factory reads
+    // RENDERER_VISUAL_CONFIG at creation time, so a preset change must rebuild.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [vertexShaderOverride, qualityTier]);
 
+  // Sync ref, emit debug telemetry, and dispose material when component unmounts or material changes
+  useEffect(() => {
+    const mat = shaderMaterial;
+    shaderMaterialRef.current = mat;
+
+    if (mat) {
       // Store creation timestamp in localStorage for debugging
       try {
         if (typeof localStorage !== 'undefined') {
@@ -87,31 +103,15 @@ export function useStarMaterial(
         // Expected: Debug indicator creation may fail in some environments
         reportMaterialError('debugIndicator.create', 'DOM', error);
       }
-
-      return mat;
-    } catch (error) {
-      console.warn(
-        '[StarDisk] Failed to create main sequence star material. Falling back to basic material.',
-        error,
-      );
-      shaderMaterialRef.current = null;
-      return null;
     }
-    // `qualityTier` is intentionally part of the key: the factory reads
-    // RENDERER_VISUAL_CONFIG at creation time, so a preset change must rebuild.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [debugEnabled, vertexShaderOverride, qualityTier]);
 
-  // Cleanup: dispose material when component unmounts or material changes
-  useEffect(() => {
-    const mat = shaderMaterial;
     return () => {
       if (shaderMaterialRef.current === mat) {
         shaderMaterialRef.current = null;
       }
       disposeMainSequenceStarMaterial(mat);
     };
-  }, [shaderMaterial]);
+  }, [shaderMaterial, debugEnabled]);
 
   return shaderMaterial;
 }

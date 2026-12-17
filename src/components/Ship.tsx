@@ -24,13 +24,22 @@ export function ShipObject({ entity }: { entity: ShipEntity }): React.ReactEleme
 
   const { smoothing } = useShipInterpolation(entity, rootGroup, visualGroup);
   const { scene, hasValidPath } = useShipModel(entity.model);
-  if (!Number.isFinite(smoothing.thrusterIntensity.base)) {
-    smoothing.thrusterIntensity.base = 0;
-  }
-  if (!Number.isFinite(smoothing.thrusterIntensity.range)) {
-    smoothing.thrusterIntensity.range = 0;
-  }
-  useShipThrusters(scene, entity, smoothing);
+  const sanitizedSmoothing =
+    Number.isFinite(smoothing.thrusterIntensity.base) &&
+    Number.isFinite(smoothing.thrusterIntensity.range)
+      ? smoothing
+      : {
+          ...smoothing,
+          thrusterIntensity: {
+            base: Number.isFinite(smoothing.thrusterIntensity.base)
+              ? smoothing.thrusterIntensity.base
+              : 0,
+            range: Number.isFinite(smoothing.thrusterIntensity.range)
+              ? smoothing.thrusterIntensity.range
+              : 0,
+          },
+        };
+  useShipThrusters(scene, entity, sanitizedSmoothing);
   const hullMaterialsRef = useHullMaterials(scene);
 
   return (
