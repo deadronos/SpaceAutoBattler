@@ -1,6 +1,7 @@
 import { useId, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type React from 'react';
 import { useUiStore } from '../app/uiStore.js';
+import { MATCH_MODE_LIST } from '../config/matchModes.js';
 import type { QualityPreset } from '../config/quality.js';
 import { SECTOR_PRESET_LIST } from '../config/sectorPresets.js';
 import { DEBUG_TOGGLES, SETTINGS_TOGGLES, type HudToggleDefinition } from './hudToggleConfig.js';
@@ -245,8 +246,40 @@ function GraphicsQualitySettings(): React.ReactElement {
       <p className="hud-toggle-drawer__simulation-settings-note">
         Caps renderer detail; the toggles above can still reduce it further.
       </p>
+      <MatchModeSettings />
       <SectorPresetSettings />
       <AudioVolumeSettings />
+    </div>
+  );
+}
+
+function MatchModeSettings(): React.ReactElement {
+  const matchMode = useUiStore((s) => s.matchMode ?? 'annihilation');
+  const setMatchMode = useUiStore((s) => s.setMatchMode);
+
+  return (
+    <div className="hud-toggle-drawer__simulation-settings">
+      <p className="hud-toggle-drawer__simulation-settings-title">Match mode</p>
+      <div
+        className="hud-toggle-drawer__simulation-settings-grid"
+        role="group"
+        aria-label="Match mode"
+      >
+        {MATCH_MODE_LIST.map((mode) => (
+          <button
+            key={mode.id}
+            type="button"
+            className={`hud-toggle-drawer__rate-button${
+              mode.id === matchMode ? ' hud-toggle-drawer__rate-button--active' : ''
+            }`}
+            aria-pressed={mode.id === matchMode}
+            title={mode.description}
+            onClick={() => setMatchMode?.(mode.id)}
+          >
+            {mode.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
