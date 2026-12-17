@@ -31,6 +31,7 @@ const mockSelectShip = vi.hoisted(() => vi.fn());
 const canvasOnCreatedGl = vi.hoisted(() => ({ current: null as Record<string, unknown> | null }));
 const uiStoreState = vi.hoisted(() => ({
   postprocessingEnabled: false,
+  perfMonitorEnabled: false,
   qualityPreset: 'high' as 'low' | 'medium' | 'high' | 'auto',
   detectedQualityTier: 'high' as 'low' | 'medium' | 'high',
 }));
@@ -45,6 +46,7 @@ const mountedLayerCalls = vi.hoisted(() => ({
   muzzles: 0,
   projectiles: 0,
   explosions: 0,
+  perfMonitor: 0,
 }));
 
 vi.mock('@react-three/fiber', () => ({
@@ -125,7 +127,12 @@ vi.mock('../../src/components/layers/TacticalOverlayLayer.js', () => ({
 vi.mock('../../src/components/SpatialAudioController.js', () => ({
   SpatialAudioController: () => null,
 }));
-vi.mock('../../src/components/PerfMonitorOverlay.js', () => ({ PerfMonitorOverlay: () => null }));
+vi.mock('../../src/components/PerfMonitorOverlay.js', () => ({
+  PerfMonitorOverlay: () => {
+    mountedLayerCalls.perfMonitor += 1;
+    return null;
+  },
+}));
 vi.mock('../../src/components/DynamicResScaler.js', () => ({ default: () => null }));
 vi.mock('../../src/components/environment/CelestialEnvironment.js', () => ({
   CelestialEnvironment: () => {
@@ -377,5 +384,22 @@ describe('Battlefield', () => {
     expect(mountedLayerCalls.muzzles).toBeGreaterThan(0);
     expect(mountedLayerCalls.projectiles).toBeGreaterThan(0);
     expect(mountedLayerCalls.explosions).toBeGreaterThan(0);
+  });
+
+  it('lazy-loads PerfMonitorOverlay only when perfMonitorEnabled is true', async () => {
+    suspendShipsState.suspend = false;
+    mountedLayerCalls.perfMonitor = 0;
+    uiStoreState.perfMonitorEnabled = false;
+    const { Battlefield } = await import('../../src/components/Battlefield.js');
+    const { rerender } = render(<Battlefield />);
+
+    expect(mountedLayerCalls.perfMonitor).toBe(0);
+
+    uiStoreState.perfMonitorEnabled = true;
+    rerender(<Battlefield />);
+
+    await vi.waitFor(() => {
+      expect(mountedLayerCalls.perfMonitor).toBeGreaterThan(0);
+    });
   });
 });

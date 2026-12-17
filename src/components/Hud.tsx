@@ -1,12 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Vector3 } from 'three';
 import type { GameState, MatchState, ShipEntity } from '../types/index.js';
 import { useOptionalGameState } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
-import { AiDebugOverlay } from './AiDebugOverlay.js';
 import { AfterActionReportModal } from './AfterActionReportModal.js';
-import { ExplosionDebugOverlay } from './ExplosionDebugOverlay.js';
 import { FleetComposerPanel } from './FleetComposerPanel.js';
 import { HudHealthLayer } from './HudHealthLayer.js';
 import { ProgressionPanel } from './ProgressionPanel.js';
@@ -37,6 +35,13 @@ import { clearMatchModeState, initMatchMode } from '../game/systems/matchModes.j
 import { clearDatalinkState } from '../game/systems/sensorDepth.js';
 import { encodeMatchUrl, encodeRosterCompact } from '../utils/matchUrlCodec.js';
 
+const LazyAiDebugOverlay = lazy(() =>
+  import('./AiDebugOverlay.js').then((m) => ({ default: m.AiDebugOverlay })),
+);
+const LazyExplosionDebugOverlay = lazy(() =>
+  import('./ExplosionDebugOverlay.js').then((m) => ({ default: m.ExplosionDebugOverlay })),
+);
+
 interface TeamSummary {
   team: 'blue' | 'red';
   ships: number;
@@ -64,6 +69,8 @@ export function Hud(): React.ReactElement {
   const blue = workerShipCounts ? { ...baseBlue, ships: workerShipCounts.blue } : baseBlue;
   const red = workerShipCounts ? { ...baseRed, ships: workerShipCounts.red } : baseRed;
   const hudHealthBarsEnabled = useUiStore((s) => s.hudHealthBarsEnabled);
+  const aiDebugEnabled = useUiStore((s) => Boolean(s.aiDebugEnabled));
+  const explosionDebugEnabled = useUiStore((s) => Boolean(s.explosionDebugEnabled));
   const selectedShipId = useUiStore((s) => s.selectedShipId);
   const cameraFollowEnabled = useUiStore((s) => s.cameraFollowEnabled);
   const paused = useUiStore((s) => s.paused);
@@ -105,14 +112,15 @@ export function Hud(): React.ReactElement {
 
   const endedKey = match?.phase === 'ended' ? (match.endedAtTick ?? 0) : null;
   const aarOpen = endedKey !== null && dismissedEndedTick !== endedKey;
+  const matchWinner = match?.winner;
   const aarReport = useMemo(() => {
     if (!aarOpen || !state) return null;
     const report = buildAfterActionReport(state);
-    if (match?.winner && report.winner !== match.winner) {
-      return { ...report, winner: match.winner };
+    if (matchWinner && report.winner !== matchWinner) {
+      return { ...report, winner: matchWinner };
     }
     return report;
-  }, [aarOpen, state, match?.winner, match?.endedAtTick]);
+  }, [aarOpen, state, matchWinner]);
 
   const shareUrl = useMemo(() => {
     if (!aarOpen) return undefined;
@@ -169,8 +177,16 @@ export function Hud(): React.ReactElement {
   return (
     <div className="hud">
       <HudHealthLayer />
-      <AiDebugOverlay />
-      <ExplosionDebugOverlay />
+      {aiDebugEnabled ? (
+        <Suspense fallback={null}>
+          <LazyAiDebugOverlay />
+        </Suspense>
+      ) : null}
+      {explosionDebugEnabled ? (
+        <Suspense fallback={null}>
+          <LazyExplosionDebugOverlay />
+        </Suspense>
+      ) : null}
       <ProgressionPanel />
       <div className="hud-panel">
         <div className="hud-panel__header">
