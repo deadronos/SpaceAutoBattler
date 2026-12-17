@@ -1,7 +1,8 @@
 import type { AiOverrideSlice } from '../game/config/aiOverrides.js';
 export type { AiOverrideSlice };
 
-import type { MatchState } from '../types/index.js';
+import type { MatchState, ShipHull, Team } from '../types/index.js';
+import type { ProjectileCategory } from '../types/combat.js';
 export type { MatchState };
 
 import type { TransformSoALayout } from './transformsLayout.js';
@@ -14,6 +15,41 @@ export type CreatedEntity = {
   team: 'blue' | 'red';
   hull: 'fighter' | 'corvette' | 'frigate' | 'destroyer' | 'carrier';
 };
+
+export interface WorkerProjectileEvent {
+  id: number;
+  team: Team;
+  category: ProjectileCategory;
+  bulletType?: string;
+  position: [number, number, number];
+  direction: [number, number, number];
+  length?: number;
+}
+
+export interface WorkerExplosionEvent {
+  id: number;
+  seed: number;
+  faction: 'alliance' | 'reavers';
+  hull: ShipHull;
+  position: [number, number, number];
+  radius: number;
+  startTime: number;
+  variant?: string;
+}
+
+export interface WorkerShieldRippleEvent {
+  shipId: number;
+  slot: number;
+  dir: [number, number, number];
+  t0: number;
+  amp: number;
+}
+
+export interface WorkerCombatEventBatch {
+  projectiles: WorkerProjectileEvent[];
+  explosions: WorkerExplosionEvent[];
+  shieldRipples: WorkerShieldRippleEvent[];
+}
 
 export type MainToWorkerMessage =
   | {
@@ -74,6 +110,7 @@ export type WorkerToMainMessage =
        * thread owns a render-only state.
        */
       match: MatchState;
+      events?: WorkerCombatEventBatch;
       buffer?: ArrayBuffer;
       sharedPage?: number;
     }

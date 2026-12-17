@@ -20,7 +20,9 @@ export function copyTransformViews(
 
     dst.scales[slot] = src.scales[slot]!;
     dst.shipHp[slot] = src.shipHp[slot]!;
+    dst.shipMaxHp[slot] = src.shipMaxHp[slot]!;
     dst.shipShield[slot] = src.shipShield[slot]!;
+    dst.shipMaxShield[slot] = src.shipMaxShield[slot]!;
     dst.shipThrust[slot] = src.shipThrust[slot]!;
   }
 }

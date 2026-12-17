@@ -19,7 +19,9 @@ function makeViews(
   const rotations = new Float32Array(capacity * 4);
   const scales = new Float32Array(capacity);
   const shipHp = new Float32Array(capacity);
+  const shipMaxHp = new Float32Array(capacity);
   const shipShield = new Float32Array(capacity);
+  const shipMaxShield = new Float32Array(capacity);
   const shipThrust = new Float32Array(capacity);
 
   for (const [slotStr, entry] of Object.entries(entries)) {
@@ -31,7 +33,16 @@ function makeViews(
     shipThrust[slot] = entry.thrust ?? 0;
   }
 
-  return { positions, rotations, scales, shipHp, shipShield, shipThrust };
+  return {
+    positions,
+    rotations,
+    scales,
+    shipHp,
+    shipMaxHp,
+    shipShield,
+    shipMaxShield,
+    shipThrust,
+  };
 }
 
 describe('sampleShipMotion', () => {

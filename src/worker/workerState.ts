@@ -19,6 +19,8 @@ export interface WorkerState {
   slots: SlotAllocator | null;
   slotByEntityId: Map<number, number>;
   currentShipIds: Set<number>;
+  lastEmittedExplosionId: number;
+  lastRippleTimeByShipId: Map<number, number>;
 }
 
 export function createWorkerState(): WorkerState {
@@ -45,5 +47,7 @@ export function createWorkerState(): WorkerState {
     slots: null,
     slotByEntityId: new Map<number, number>(),
     currentShipIds: new Set<number>(),
+    lastEmittedExplosionId: 0,
+    lastRippleTimeByShipId: new Map<number, number>(),
   };
 }

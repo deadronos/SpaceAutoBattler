@@ -5,7 +5,9 @@ export type TransformSoALayout = {
   rotationsOffset: number;
   scalesOffset: number;
   shipHpOffset: number;
+  shipMaxHpOffset: number;
   shipShieldOffset: number;
+  shipMaxShieldOffset: number;
   shipThrustOffset: number;
 };
 
@@ -20,7 +22,9 @@ export function createTransformSoALayout(capacity: number): TransformSoALayout {
   const rotationsBytes = safeCapacity * 4 * 4;
   const scalesBytes = safeCapacity * 1 * 4;
   const shipHpBytes = safeCapacity * 1 * 4;
+  const shipMaxHpBytes = safeCapacity * 1 * 4;
   const shipShieldBytes = safeCapacity * 1 * 4;
+  const shipMaxShieldBytes = safeCapacity * 1 * 4;
   const shipThrustBytes = safeCapacity * 1 * 4;
 
   let offset = 0;
@@ -36,8 +40,14 @@ export function createTransformSoALayout(capacity: number): TransformSoALayout {
   const shipHpOffset = offset;
   offset = align4(offset + shipHpBytes);
 
+  const shipMaxHpOffset = offset;
+  offset = align4(offset + shipMaxHpBytes);
+
   const shipShieldOffset = offset;
   offset = align4(offset + shipShieldBytes);
+
+  const shipMaxShieldOffset = offset;
+  offset = align4(offset + shipMaxShieldBytes);
 
   const shipThrustOffset = offset;
   offset = align4(offset + shipThrustBytes);
@@ -51,7 +61,9 @@ export function createTransformSoALayout(capacity: number): TransformSoALayout {
     rotationsOffset,
     scalesOffset,
     shipHpOffset,
+    shipMaxHpOffset,
     shipShieldOffset,
+    shipMaxShieldOffset,
     shipThrustOffset,
   };
 }
@@ -61,7 +73,9 @@ export type TransformSoAViews = {
   rotations: Float32Array;
   scales: Float32Array;
   shipHp: Float32Array;
+  shipMaxHp: Float32Array;
   shipShield: Float32Array;
+  shipMaxShield: Float32Array;
   shipThrust: Float32Array;
 };
 
@@ -75,7 +89,9 @@ export function createTransformSoAViews(
     rotations: new Float32Array(buffer, layout.rotationsOffset, capacity * 4),
     scales: new Float32Array(buffer, layout.scalesOffset, capacity),
     shipHp: new Float32Array(buffer, layout.shipHpOffset, capacity),
+    shipMaxHp: new Float32Array(buffer, layout.shipMaxHpOffset, capacity),
     shipShield: new Float32Array(buffer, layout.shipShieldOffset, capacity),
+    shipMaxShield: new Float32Array(buffer, layout.shipMaxShieldOffset, capacity),
     shipThrust: new Float32Array(buffer, layout.shipThrustOffset, capacity),
   };
 }
