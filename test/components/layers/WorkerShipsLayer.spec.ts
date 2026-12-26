@@ -13,13 +13,15 @@ describe('getWorkerTeamColor', () => {
 });
 
 describe('getWorkerModelScale', () => {
-  test('matches the nested root and visual scale used by the regular GLTF renderer', () => {
-    expect(getWorkerModelScale(0.8)).toBeCloseTo(0.64);
-    expect(getWorkerModelScale(1.7)).toBeCloseTo(2.89);
+  test('matches the linear root scale used by the regular GLTF renderer', () => {
+    expect(getWorkerModelScale(0.8)).toBeCloseTo(0.8);
+    expect(getWorkerModelScale(1.7)).toBeCloseTo(1.7);
   });
 
   test('falls back to unit scale for invalid worker values', () => {
     expect(getWorkerModelScale(Number.NaN)).toBe(1);
+    expect(getWorkerModelScale(0)).toBe(1);
+    expect(getWorkerModelScale(-2)).toBe(1);
   });
 });
 

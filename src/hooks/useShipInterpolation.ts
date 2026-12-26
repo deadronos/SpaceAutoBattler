@@ -97,7 +97,7 @@ export function useShipInterpolation(
       visual.quaternion
         .copy(interpolationState.inverseInterpRotation)
         .multiply(interpolationState.finalRotation);
-      visual.scale.setScalar(entity.transform.scale);
+      visual.scale.setScalar(1);
     }
   });
 

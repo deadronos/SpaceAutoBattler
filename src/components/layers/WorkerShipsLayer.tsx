@@ -30,8 +30,7 @@ export interface WorkerShipRosterEntry extends WorkerShipMeta {
 }
 
 export function getWorkerModelScale(transformScale: number): number {
-  const safeScale = Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 1;
-  return safeScale * safeScale;
+  return Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 1;
 }
 
 export function getWorkerTeamColor(team: WorkerShipMeta['team']): string {
