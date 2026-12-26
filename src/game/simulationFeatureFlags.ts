@@ -9,13 +9,18 @@ export function shouldForceMainThreadSimulation(): boolean {
 }
 
 /**
- * Worker simulation is enabled by default when Web Workers are available,
- * unless `?sim_main_thread` is set. Explicit `?sim_worker`,
- * `?sim_worker_render`, and `?sim_worker_render_only` flags remain supported.
+ * Worker simulation is opt-in via `?sim_worker`, `?sim_worker_render`, or
+ * `?sim_worker_render_only` when Web Workers are available and
+ * `?sim_main_thread` is not set. Default sessions stay on the main thread to
+ * avoid booting a redundant shadow Rapier3D WASM instance.
  */
 export function shouldEnableWorkerSimulation(): boolean {
   if (shouldForceMainThreadSimulation()) return false;
-  return true;
+  return (
+    readBooleanParam('sim_worker') ||
+    readBooleanParam('sim_worker_render') ||
+    readBooleanParam('sim_worker_render_only')
+  );
 }
 
 /**
