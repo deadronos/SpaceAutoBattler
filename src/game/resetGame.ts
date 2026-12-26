@@ -9,6 +9,7 @@ import { clearImpactVfxEvents } from './impactEvents.js';
 import { clearDatalinkState } from './systems/sensorDepth.js';
 import { clearMatchStats } from './matchStats.js';
 import { clearMatchModeState } from './systems/matchModes.js';
+import { resetDoctrineState } from './aiDoctrine.js';
 
 /**
  * Clears all simulation entities, AI/blackboard state, lookup maps, and ID counters
@@ -69,6 +70,7 @@ export function clearSimulationState(state: GameState): void {
   clearDatalinkState(state);
   clearMatchStats(state);
   clearMatchModeState(state);
+  resetDoctrineState(state);
 }
 
 /**

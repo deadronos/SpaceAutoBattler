@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { Vector3, Quaternion } from 'three';
 import {
+  DOCTRINE_CARDS,
+  FLEET_DOCTRINE_TO_CARD,
   applyDoctrineToProfile,
   activateDoctrine,
   updateDoctrineTimers,
   createDefaultDoctrineState,
+  getActiveDoctrineCard,
+  resolveDoctrineCardForFleet,
+  resetDoctrineState,
 } from '../../src/game/aiDoctrine.js';
+import { validateDoctrineCards } from '../../src/game/config/aiTunablesValidation.js';
+import {
+  createGameState,
+  disposeGameState,
+  launchCustomFleetBattle,
+  resetGame,
+} from '../../src/game/state.js';
+import type { FleetDoctrine } from '../../src/config/fleetComposer.js';
 import { assignTeamRoles, refreshBlackboard } from '../../src/game/systems/decision/blackboard.js';
 import { createDefaultMetrics } from '../../src/game/metrics.js';
 import type { BehaviorProfile, GameState, ShipEntity } from '../../src/types/index.js';
@@ -257,5 +270,103 @@ describe('Doctrine system', () => {
     state.ai.tickIndex += 1;
     refreshBlackboard(state, [blueShip, redShip]);
     expect(state.blackboard.teamPosture.blue).toBe('aggressive');
+  });
+
+  it('maps all FleetDoctrine values to validated doctrine cards', () => {
+    expect(validateDoctrineCards(DOCTRINE_CARDS)).toEqual([]);
+
+    const doctrines: FleetDoctrine[] = ['balanced', 'aggressive', 'defensive', 'skirmish'];
+    const mappedIds = doctrines.map((doctrine) => resolveDoctrineCardForFleet(doctrine));
+    expect(new Set(mappedIds).size).toBe(doctrines.length);
+
+    for (const doctrine of doctrines) {
+      const cardId = FLEET_DOCTRINE_TO_CARD[doctrine];
+      expect(DOCTRINE_CARDS[cardId]).toBeDefined();
+      expect(resolveDoctrineCardForFleet(doctrine)).toBe(cardId);
+    }
+  });
+
+  it('activates per-team doctrines on launchCustomFleetBattle and resets cleanly on resetGame', async () => {
+    const state = await createGameState();
+    try {
+      const baseProfile: BehaviorProfile = {
+        desiredRange: [150, 250] as const,
+        orbit: 50,
+        aggression: 0.6,
+        patience: 0.8,
+        dodgeFreq: 0.2,
+        classBias: {},
+        style: 'kiter',
+        verticalManeuver: 0.3,
+      };
+
+      launchCustomFleetBattle(
+        state,
+        {
+          counts: { fighter: 1, corvette: 0, frigate: 1, destroyer: 0, carrier: 0 },
+          formation: 'wedge',
+          doctrine: 'aggressive',
+        },
+        {
+          counts: { fighter: 1, corvette: 0, frigate: 1, destroyer: 0, carrier: 0 },
+          formation: 'flank',
+          doctrine: 'skirmish',
+        },
+        'annihilation',
+      );
+
+      expect(getActiveDoctrineCard(state.ai, 'blue').id).toBe('aggressivePush');
+      expect(getActiveDoctrineCard(state.ai, 'red').id).toBe('ambush');
+
+      const blueShip = state.queries.ships.entities.find(
+        (s: ShipEntity) => s.ship.team === 'blue',
+      )!;
+      const redShip = state.queries.ships.entities.find((s: ShipEntity) => s.ship.team === 'red')!;
+      const blueProfile = applyDoctrineToProfile(state, blueShip, baseProfile);
+      const redProfile = applyDoctrineToProfile(state, redShip, baseProfile);
+
+      expect(blueProfile.aggression).toBeGreaterThan(redProfile.aggression);
+      expect(blueProfile.desiredRange[0]).toBeLessThan(redProfile.desiredRange[0]);
+      expect(blueProfile.bandPreference).toBe('inner');
+      expect(redProfile.bandPreference).toBe('outer');
+
+      // Re-launching with balanced vs defensive updates doctrines accordingly
+      launchCustomFleetBattle(
+        state,
+        {
+          counts: { fighter: 1, corvette: 0, frigate: 0, destroyer: 0, carrier: 0 },
+          formation: 'line',
+          doctrine: 'balanced',
+        },
+        {
+          counts: { fighter: 1, corvette: 0, frigate: 0, destroyer: 0, carrier: 0 },
+          formation: 'carrier-screen',
+          doctrine: 'defensive',
+        },
+        'annihilation',
+      );
+
+      expect(getActiveDoctrineCard(state.ai, 'blue').id).toBe('balanced');
+      expect(getActiveDoctrineCard(state.ai, 'red').id).toBe('elasticDefense');
+
+      const balancedShip = state.queries.ships.entities.find(
+        (s: ShipEntity) => s.ship.team === 'blue',
+      )!;
+      const balancedProfile = applyDoctrineToProfile(state, balancedShip, baseProfile);
+      expect(balancedProfile.aggression).toBeCloseTo(baseProfile.aggression, 5);
+      expect(balancedProfile.desiredRange).toEqual(baseProfile.desiredRange);
+
+      // Standard reset restores default doctrine card for both teams
+      resetGame(state);
+      expect(getActiveDoctrineCard(state.ai, 'blue').id).toBe('elasticDefense');
+      expect(getActiveDoctrineCard(state.ai, 'red').id).toBe('elasticDefense');
+
+      // Direct resetDoctrineState also clears non-default active cards
+      activateDoctrine(state, 'blue', 'aggressivePush');
+      resetDoctrineState(state);
+      expect(getActiveDoctrineCard(state.ai, 'blue').id).toBe('elasticDefense');
+    } finally {
+      disposeGameState(state);
+    }
   });
 });

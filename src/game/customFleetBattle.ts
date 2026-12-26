@@ -7,6 +7,7 @@ import {
 } from '../config/fleetComposer.js';
 import type { MatchModeId } from '../config/matchModes.js';
 import { SPAWN_CONFIG, clampToWorld } from './config.js';
+import { activateDoctrine, resolveDoctrineCardForFleet } from './aiDoctrine.js';
 import { clearSimulationState } from './resetGame.js';
 import { SHIP_STATS, spawnShip } from './ships.js';
 import { initMatchMode } from './systems/matchModes.js';
@@ -58,5 +59,7 @@ export function launchCustomFleetBattle(
 
   spawnTeam('blue', blueSpec, blueAnchor, redAnchor, -1);
   spawnTeam('red', redSpec, redAnchor, blueAnchor, 1);
+  activateDoctrine(state, 'blue', resolveDoctrineCardForFleet(blueSpec.doctrine));
+  activateDoctrine(state, 'red', resolveDoctrineCardForFleet(redSpec.doctrine));
   initMatchMode(state, matchMode);
 }
