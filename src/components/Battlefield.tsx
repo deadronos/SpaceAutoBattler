@@ -25,7 +25,6 @@ import { ExplosionsLayer } from './explosions/ExplosionRendererCore.js';
 import { CapitalDebrisLayer } from './debris/CapitalDebrisLayer.js';
 import { ImpactVfxLayer } from './layers/ImpactVfxLayer.js';
 import { SubsystemVentLayer } from './layers/SubsystemVentLayer.js';
-import { TacticalOverlayLayer } from './layers/TacticalOverlayLayer.js';
 import { MatchObjectiveLayer } from './layers/MatchObjectiveLayer.js';
 import { SpatialAudioController } from './SpatialAudioController.js';
 import DynamicResScaler from './DynamicResScaler.js';
@@ -38,8 +37,6 @@ import { ProjectilesLayer } from './layers/ProjectilesLayer.js';
 import { MuzzleFlashInstancedLayer } from './layers/MuzzleFlashInstancedLayer.js';
 import { TurretsLayer } from './layers/TurretsLayer.js';
 import { StarsField } from './layers/StarsField.js';
-import { WorkerShipsLayer } from './layers/WorkerShipsLayer.js';
-import { WorkerCombatVfxLayer } from './layers/WorkerCombatVfxLayer.js';
 import { installWebGLDebugHooks } from '../renderer/webglDebugWrapper.js';
 import { configureGltfDecoders } from '../renderer/loaders/gltfDecoders.js';
 import { shouldRenderWorkerShips, shouldRenderWorkerShipsOnly } from '../game/SimulationBridge.js';
@@ -48,6 +45,15 @@ import { isCopilotDebugEnabled } from '../utils/copilotDebug.js';
 
 const LazyPerfMonitorOverlay = lazy(() =>
   import('./PerfMonitorOverlay.js').then((m) => ({ default: m.PerfMonitorOverlay })),
+);
+const LazyWorkerShipsLayer = lazy(() =>
+  import('./layers/WorkerShipsLayer.js').then((m) => ({ default: m.WorkerShipsLayer })),
+);
+const LazyWorkerCombatVfxLayer = lazy(() =>
+  import('./layers/WorkerCombatVfxLayer.js').then((m) => ({ default: m.WorkerCombatVfxLayer })),
+);
+const LazyTacticalOverlayLayer = lazy(() =>
+  import('./layers/TacticalOverlayLayer.js').then((m) => ({ default: m.TacticalOverlayLayer })),
 );
 
 interface BattleSceneContentProps {
@@ -80,10 +86,14 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
       <CelestialEnvironment sectorPreset={sectorPreset} />
       {renderWorkerShips && (
         <Suspense fallback={null}>
-          <WorkerShipsLayer />
+          <LazyWorkerShipsLayer />
         </Suspense>
       )}
-      {renderWorkerShipsOnly && <WorkerCombatVfxLayer />}
+      {renderWorkerShipsOnly && (
+        <Suspense fallback={null}>
+          <LazyWorkerCombatVfxLayer />
+        </Suspense>
+      )}
       {!renderWorkerShipsOnly && (
         <Suspense fallback={null}>
           <ShipsLayer archetype={state.queries.ships} />
@@ -96,8 +106,13 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
       {!renderWorkerShipsOnly && <ImpactVfxLayer />}
       {!renderWorkerShipsOnly && <CapitalDebrisLayer />}
       {!renderWorkerShipsOnly && <SubsystemVentLayer archetype={state.queries.ships} />}
-      {!renderWorkerShipsOnly && (
-        <TacticalOverlayLayer enabled={tacticalOverlayEnabled} selectedShipId={selectedShipId} />
+      {!renderWorkerShipsOnly && tacticalOverlayEnabled && (
+        <Suspense fallback={null}>
+          <LazyTacticalOverlayLayer
+            enabled={tacticalOverlayEnabled}
+            selectedShipId={selectedShipId}
+          />
+        </Suspense>
       )}
       {!renderWorkerShipsOnly && <MatchObjectiveLayer />}
       {!renderWorkerShipsOnly && (
@@ -215,7 +230,7 @@ export function Battlefield(): React.ReactElement {
       />
       {perfMonitorEnabled ? (
         <Suspense fallback={null}>
-          <LazyPerfMonitorOverlay />
+          <LazyPerfMonitorOverlay glRef={glRef} />
         </Suspense>
       ) : null}
     </Canvas>

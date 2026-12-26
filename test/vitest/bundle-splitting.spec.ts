@@ -20,7 +20,7 @@ describe('vite.config.ts bundle codeSplitting', () => {
       'three',
       'r3f',
       'postprocessing',
-      'debug-tools',
+      'simulation',
       'vendors',
     ]) {
       expect(byName.has(expected)).toBe(true);
@@ -29,6 +29,6 @@ describe('vite.config.ts bundle codeSplitting', () => {
     expect(byName.get('three')!.priority).toBeGreaterThan(byName.get('postprocessing')!.priority!);
     expect(byName.get('three')!.priority).toBeGreaterThan(byName.get('r3f')!.priority!);
     expect(byName.get('react')!.priority).toBeGreaterThan(byName.get('vendors')!.priority!);
-    expect(byName.get('debug-tools')!.priority).toBeGreaterThan(byName.get('vendors')!.priority!);
+    expect(byName.get('simulation')!.priority).toBeGreaterThan(byName.get('vendors')!.priority!);
   });
 });

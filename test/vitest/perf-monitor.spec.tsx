@@ -1,14 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-
-vi.mock('r3f-perf', async () => {
-  const React = await import('react');
-  return {
-    Perf: ({ className }: { className?: string }) =>
-      React.createElement('div', { className, 'data-mock-perf': 'true' }),
-  };
-});
-
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import React from 'react';
+import type { WebGLRenderer } from 'three';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
 import { PerfMonitorOverlay } from '../../src/components/PerfMonitorOverlay.js';
 import { useUiStore } from '../../src/app/uiStore.js';
@@ -45,13 +37,27 @@ describe('PerfMonitorOverlay', () => {
       useUiStore.getState().setPerfMonitorEnabled(true);
     });
 
-    render(<PerfMonitorOverlay />);
+    const glRef = {
+      current: {
+        info: {
+          render: { calls: 42, triangles: 12500 },
+          memory: { geometries: 18, textures: 7 },
+        },
+      } as unknown as WebGLRenderer,
+    };
+
+    render(<PerfMonitorOverlay glRef={glRef} />);
 
     await waitFor(() => {
       expect(document.querySelector(`.${PANEL_CLASS}`)).not.toBeNull();
     });
 
     const panel = document.querySelector(`.${PANEL_CLASS}`) as HTMLDivElement;
+    expect(panel.textContent).toContain('42');
+    expect(panel.textContent).toContain('12.5k');
+    expect(panel.textContent).toContain('18');
+    expect(panel.textContent).toContain('7');
+
     Object.defineProperty(panel, 'offsetWidth', { value: 320, configurable: true });
     Object.defineProperty(panel, 'offsetHeight', { value: 240, configurable: true });
     const initialPosition = useUiStore.getState().perfMonitorPosition;

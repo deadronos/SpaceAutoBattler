@@ -119,7 +119,7 @@ export const DEBUG_TOGGLES: HudToggleDefinition[] = [
   {
     id: 'perf-monitor',
     label: 'Perf Monitor',
-    description: 'Display draggable r3f-perf metrics overlay',
+    description: 'Display draggable WebGL performance metrics overlay',
     select: (state) => state.perfMonitorEnabled,
     toggle: () => {
       useUiStore.getState().togglePerfMonitor();

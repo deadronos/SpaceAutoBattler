@@ -58,6 +58,7 @@
 - **Planet and star textures**: Full-resolution Ice and Gas Giant maps ship as WebP, with existing low-resolution PNG maps for fallback. Regenerate the lossless star organic WebP and RGBA noise PNG with `node scripts/generate_star_disk_textures.mjs` and `cwebp` installed on PATH.
 - **Disposal & pooling**: Dispose Three.js resources you create; reuse/pool objects in per-frame hot paths (`src/utils/tempVectors.ts`, `src/game/explosions.ts`).
 - **Quality & postprocessing**: Quality presets live in `src/config/quality.ts`. Postprocessing lives in `src/config/postprocessing.ts` (`colorPipeline` + `N8AO`).
+- **Bundle splitting & lazy overlays**: `vite.config.ts` splits `rapier`, `react`, `three`, `r3f`, `postprocessing`, `simulation` (`src/game/**`), and `vendors` into dedicated chunks. Non-critical modals, debug overlays, and opt-in layers (`FleetComposerPanel`, `AfterActionReportModal`, `ProgressionPanel`, `PerfMonitorOverlay`, `AiDebugOverlay`, `ExplosionDebugOverlay`, `RingDebugPanel`, `WorkerShipsLayer`, `WorkerCombatVfxLayer`, `TacticalOverlayLayer`) are lazy-loaded behind their active flags. `PerfMonitorOverlay` is a built-in draggable WebGL stats overlay (FPS, frame time, `gl.info` draw calls/triangles/geometries/textures) with no `r3f-perf` dependency.
 - **Camera rig**: Pure trauma/shake math lives in `src/renderer/cameraRig/`, consumed by `src/components/CameraRig.tsx`.
 
 ## Further Reference

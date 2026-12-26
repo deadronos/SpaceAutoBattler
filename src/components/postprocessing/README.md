@@ -199,7 +199,7 @@ The proposed budget for the AO pass is **≤ ~1.5 ms added GPU time at
   samples requestAnimationFrame frame times with AO forced off vs on and logs
   `FPS AO-off≈… AO-on≈… delta=…`. Treat it as a smoke signal, not a precise
   budget gate — headless/software rendering is noisy.
-- **Manual (visual sign-off):** enable the `r3f-perf` overlay
+- **Manual (visual sign-off):** enable the built-in performance monitor overlay
   (`perfMonitorEnabled` in the UI store / HUD toggles) and compare AO off vs on.
 - **GPU pass time (when available):** call `N8AOPostPass.enableDebugMode()` and
   read `N8AOPostPass.lastTime` (rolling average GPU time in ms). This requires
