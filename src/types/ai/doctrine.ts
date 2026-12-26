@@ -2,7 +2,7 @@ import type { Team, ShipHull } from '../gameplay.js';
 import type { BehaviorProfile, TeamPosture } from './state.js';
 
 /** Identifier for predefined doctrine cards. */
-export type DoctrineCardId = 'aggressivePush' | 'elasticDefense' | 'ambush';
+export type DoctrineCardId = 'balanced' | 'aggressivePush' | 'elasticDefense' | 'ambush';
 
 /**
  * Modifiers applied to individual AI behavior profiles by a doctrine.

@@ -1,3 +1,4 @@
+import type { FleetDoctrine } from '../config/fleetComposer.js';
 import type {
   AIManagerState,
   DoctrineCard,
@@ -19,6 +20,32 @@ import { ErrorCategory, reportRecoverableGameError } from './errors.js';
 const DEFAULT_CARD: DoctrineCardId = 'elasticDefense';
 
 export const DOCTRINE_CARDS: Record<DoctrineCardId, DoctrineCard> = {
+  balanced: {
+    id: 'balanced',
+    label: 'Balanced',
+    description:
+      'Standard engagement range, balanced escort screening, and adaptive target priority.',
+    profile: {
+      aggressionMultiplier: 1,
+      patienceMultiplier: 1,
+      desiredRangeOffset: 0,
+      engagementBiasBonus: 0,
+      bandPreference: 'mid',
+      orbitMultiplier: 1,
+    },
+    threat: {
+      focusPenaltyMultiplier: 1,
+      vipBonusMultiplier: 1,
+      distanceScaleMultiplier: 1,
+    },
+    squad: {
+      escortReserveRatio: 0.7,
+    },
+    sensor: {
+      detectionMultiplier: 1,
+      contactRetentionMultiplier: 1,
+    },
+  },
   aggressivePush: {
     id: 'aggressivePush',
     label: 'Aggressive Push',
@@ -111,6 +138,19 @@ for (const issue of validateDoctrineCards(DOCTRINE_CARDS)) {
   });
 }
 
+/** Explicit mapping from Fleet Composer doctrine selections to AI doctrine cards. */
+export const FLEET_DOCTRINE_TO_CARD: Record<FleetDoctrine, DoctrineCardId> = {
+  balanced: 'balanced',
+  aggressive: 'aggressivePush',
+  defensive: 'elasticDefense',
+  skirmish: 'ambush',
+};
+
+/** Resolves a Fleet Composer doctrine selection to its corresponding AI doctrine card ID. */
+export function resolveDoctrineCardForFleet(doctrine: FleetDoctrine): DoctrineCardId {
+  return FLEET_DOCTRINE_TO_CARD[doctrine] ?? DEFAULT_CARD;
+}
+
 export function createDefaultDoctrineState(): DoctrineState {
   return {
     defaultCard: DEFAULT_CARD,
@@ -119,6 +159,11 @@ export function createDefaultDoctrineState(): DoctrineState {
       red: { cardId: DEFAULT_CARD, expiresAtTick: null, lastSwitchTick: 0 },
     },
   };
+}
+
+/** Resets both teams' active doctrines back to the default doctrine card. */
+export function resetDoctrineState(state: GameState): void {
+  state.ai.doctrine = createDefaultDoctrineState();
 }
 
 export function ensureDoctrineState(manager: AIManagerState): DoctrineState {
