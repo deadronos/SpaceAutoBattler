@@ -124,6 +124,9 @@ vi.mock('../../src/components/layers/SubsystemVentLayer.js', () => ({
 vi.mock('../../src/components/layers/TacticalOverlayLayer.js', () => ({
   TacticalOverlayLayer: () => null,
 }));
+vi.mock('../../src/components/layers/MatchObjectiveLayer.js', () => ({
+  MatchObjectiveLayer: () => null,
+}));
 vi.mock('../../src/components/SpatialAudioController.js', () => ({
   SpatialAudioController: () => null,
 }));

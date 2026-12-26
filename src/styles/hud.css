@@ -122,3 +122,118 @@
   font-size: 0.8rem;
   color: rgba(236, 244, 255, 0.86);
 }
+
+.objective-banner {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 25, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.objective-banner__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.objective-banner__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(236, 244, 255, 0.9);
+}
+
+.objective-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.objective-badge--blue {
+  background: rgba(76, 194, 255, 0.2);
+  color: #9be0ff;
+}
+
+.objective-badge--red {
+  background: rgba(255, 111, 111, 0.2);
+  color: #ffb0b0;
+}
+
+.objective-badge--contested {
+  background: rgba(245, 185, 66, 0.24);
+  color: #ffd875;
+}
+
+.objective-badge--unclaimed {
+  background: rgba(159, 180, 204, 0.18);
+  color: #cddbeb;
+}
+
+.objective-tickets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.objective-ticket-row__label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  margin-bottom: 3px;
+  color: rgba(236, 244, 255, 0.88);
+}
+
+.objective-wave-summary {
+  font-size: 0.8rem;
+  color: rgba(236, 244, 255, 0.86);
+}
+
+.objective-flagships {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.objective-flagship {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(10, 18, 32, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.objective-flagship--blue {
+  border-color: rgba(76, 194, 255, 0.3);
+}
+
+.objective-flagship--red {
+  border-color: rgba(255, 111, 111, 0.3);
+}
+
+.objective-flagship__header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(236, 244, 255, 0.9);
+  margin-bottom: 2px;
+}
+
+.objective-flagship__hull {
+  text-transform: capitalize;
+  opacity: 0.75;
+}
+
+.objective-flagship__vitals {
+  font-size: 0.74rem;
+  color: rgba(236, 244, 255, 0.82);
+}
