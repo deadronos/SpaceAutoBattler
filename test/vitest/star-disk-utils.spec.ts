@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test';
 import {
   wrapStarTime,

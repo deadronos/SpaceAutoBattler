@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test';
 import { isCopilotDebugEnabled } from '../../src/utils/copilotDebug.js';
 import { ErrorCategory, getErrorCounts, resetErrorCounts } from '../../src/utils/errorReporting.js';

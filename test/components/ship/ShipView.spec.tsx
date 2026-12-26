@@ -149,7 +149,7 @@ describe('ShipView conditional model vs fallback rendering', () => {
     expect(container.querySelector('primitive')).not.toBeNull();
     expect(shieldBubbleCalls.at(-1)?.hasHullMaterialsRef).toBe(true);
 
-    const hookErrors = consoleErrorSpy.mock.calls.filter((call) =>
+    const hookErrors = consoleErrorSpy.mock.calls.filter((call: unknown[]) =>
       String(call[0]).toLowerCase().includes('hook'),
     );
     expect(hookErrors).toHaveLength(0);
@@ -200,7 +200,7 @@ describe('ShipView conditional model vs fallback rendering', () => {
     );
     expect(container.querySelector('ringgeometry')).toBeNull();
 
-    const hookErrors = consoleErrorSpy.mock.calls.filter((call) =>
+    const hookErrors = consoleErrorSpy.mock.calls.filter((call: unknown[]) =>
       String(call[0]).toLowerCase().includes('hook'),
     );
     expect(hookErrors).toHaveLength(0);

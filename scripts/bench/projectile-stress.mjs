@@ -59,7 +59,7 @@ function insertFreeIndex(free, index) {
 }
 
 function buildProjectiles(count) {
-  const projectiles = new Array(count);
+  const projectiles = Array.from({ length: count });
   for (let i = 0; i < count; i += 1) {
     const type = BULLET_TYPES[i % BULLET_TYPES.length];
     projectiles[i] = { id: i, type };

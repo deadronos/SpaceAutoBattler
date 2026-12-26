@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it, vi, afterEach } from 'vite-plus/test';
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';

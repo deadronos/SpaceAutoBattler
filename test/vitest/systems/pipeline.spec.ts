@@ -66,9 +66,10 @@ describe('executePipeline', () => {
 describe('stepPhysics', () => {
   it('calls physicsWorld.step() and records timing', () => {
     const state = mockGameState();
+    const stepMock = (state.physicsWorld as unknown as { step: ReturnType<typeof vi.fn> }).step;
     const timings: SubsystemTimings = { durations: {}, lastTickIndex: 0, lastTickTime: 0 };
     stepPhysics(state, timings);
-    expect(state.physicsWorld.step).toHaveBeenCalledTimes(1);
+    expect(stepMock).toHaveBeenCalledTimes(1);
     expect(timings.durations.physicsStep).toBeGreaterThanOrEqual(0);
   });
 

@@ -11,9 +11,9 @@ import {
 } from '../../src/renderer/environment/planetRingMaterial.js';
 import * as createGlslMaterialMod from '../../src/renderer/materials/createGlslMaterial.js';
 
-const mockPlanetRings = vi.hoisted(() => vi.fn(() => null));
-const mockPlanetRimShell = vi.hoisted(() => vi.fn(() => null));
-const mockPlanetAtmosphere = vi.hoisted(() => vi.fn(() => null));
+const mockPlanetRings = vi.hoisted(() => vi.fn((_props: unknown) => null));
+const mockPlanetRimShell = vi.hoisted(() => vi.fn((_props: unknown) => null));
+const mockPlanetAtmosphere = vi.hoisted(() => vi.fn((_props: unknown) => null));
 
 vi.mock('@react-three/fiber', () => ({
   useFrame: vi.fn(),

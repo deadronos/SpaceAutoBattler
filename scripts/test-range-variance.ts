@@ -82,7 +82,7 @@ console.log('=============================\n');
 // Demonstrate projectile speed adjustments
 for (const hull of hulls) {
   const baseSpeed = SHIP_STATS[hull].projectileSpeed;
-  const bulletType = SHIP_STATS[hull].bulletType;
+  const bulletType = SHIP_STATS[hull].bulletType ?? 'bullet:laser';
   const adjustedSpeed = adjustProjectileSpeedForHullAndBullet(
     hull,
     baseSpeed,

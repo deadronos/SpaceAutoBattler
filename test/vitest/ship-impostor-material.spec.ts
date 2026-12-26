@@ -15,7 +15,7 @@ describe('createShipImpostorMaterial', () => {
     expect(material.toneMapped).toBe(false);
 
     expect(material.uniforms.uColor?.value).toBeInstanceOf(Color);
-    expect((material.uniforms.uColor?.value as Color).getHexString()).toBe('ffffff');
+    expect((material.uniforms.uColor!.value as Color).getHexString()).toBe('ffffff');
     expect(material.uniforms.uOpacity?.value).toBeCloseTo(0.9, 5);
 
     expect(material.vertexShader).toContain('USE_INSTANCING');
@@ -40,7 +40,7 @@ describe('createShipImpostorMaterial', () => {
       },
     });
 
-    expect((material.uniforms.uColor?.value as Color).getHexString()).toBe('33ccff');
+    expect((material.uniforms.uColor!.value as Color).getHexString()).toBe('33ccff');
     expect(material.uniforms.uOpacity?.value).toBeCloseTo(0.65, 5);
 
     material.dispose();

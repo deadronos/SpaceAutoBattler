@@ -3,7 +3,7 @@ import { resolveBehaviorProfile } from '../src/game/aiProfiles.js';
 import { writeCommand } from '../src/game/systems/decision/command-writer.js';
 import { useUiStore } from '../src/app/uiStore.js';
 import { createDefaultMetrics } from '../src/game/metrics.js';
-import { getEffectiveAIConfig } from '../src/game/config.js';
+import type { AIState, GameState, ShipEntity } from '../src/types/index.js';
 
 function createState() {
   return {
@@ -17,7 +17,6 @@ function createState() {
       cursor: 0,
       slices: 1,
       assignments: { escorts: new Map() },
-      tickIndex: 0,
     },
     blackboard: {
       tickIndex: 0,
@@ -60,7 +59,7 @@ function createState() {
   };
 }
 
-function createShip(id) {
+function createShip(id: number) {
   const heading = new Vector3(0, 0, 1);
   const ai = {
     profileId: 'brawler',
@@ -100,7 +99,7 @@ function createShip(id) {
   return ship;
 }
 
-function meanHeadingDelta(headings) {
+function meanHeadingDelta(headings: Vector3[]) {
   if (headings.length < 2) return 0;
   let sum = 0;
   for (let i = 1; i < headings.length; i++) {
@@ -112,7 +111,7 @@ function meanHeadingDelta(headings) {
   return sum / (headings.length - 1);
 }
 
-(async function main() {
+void (async function main() {
   const store = useUiStore.getState();
   const original = store.aiSmoothingEnabled;
 
@@ -122,10 +121,18 @@ function meanHeadingDelta(headings) {
   const ship1 = createShip(1);
   const target1 = createShip(2);
   target1.transform.position.set(0, 0, 400);
-  const headings1 = [];
+  const headings1: Vector3[] = [];
   for (let t = 0; t < 8; t++) {
     state1.ai.tickIndex = t;
-    writeCommand(state1, ship1, ship1.ai, resolveBehaviorProfile('brawler'), target1, null, null);
+    writeCommand(
+      state1 as unknown as GameState,
+      ship1 as unknown as ShipEntity,
+      ship1.ai as unknown as AIState,
+      resolveBehaviorProfile('brawler'),
+      target1 as unknown as ShipEntity,
+      null,
+      null,
+    );
     headings1.push(ship1.ai.command.heading.clone());
   }
 
@@ -135,10 +142,18 @@ function meanHeadingDelta(headings) {
   const ship2 = createShip(1);
   const target2 = createShip(2);
   target2.transform.position.set(0, 0, 400);
-  const headings2 = [];
+  const headings2: Vector3[] = [];
   for (let t = 0; t < 8; t++) {
     state2.ai.tickIndex = t;
-    writeCommand(state2, ship2, ship2.ai, resolveBehaviorProfile('brawler'), target2, null, null);
+    writeCommand(
+      state2 as unknown as GameState,
+      ship2 as unknown as ShipEntity,
+      ship2.ai as unknown as AIState,
+      resolveBehaviorProfile('brawler'),
+      target2 as unknown as ShipEntity,
+      null,
+      null,
+    );
     headings2.push(ship2.ai.command.heading.clone());
   }
 

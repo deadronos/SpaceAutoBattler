@@ -144,7 +144,7 @@ describe('Particle trail sim-time sync and LOD fade', () => {
         enableSubsystemGuards: true,
       },
     };
-    gameStateHolder.current = simState;
+    gameStateHolder.current = simState as unknown as Partial<GameState>;
 
     const resources = createParticleTrailResources(32, PARTICLE_TRAILS_CONFIG);
     const ships = [createShip(0)];
@@ -194,7 +194,7 @@ describe('Particle trail sim-time sync and LOD fade', () => {
         enableSubsystemGuards: true,
       },
     };
-    gameStateHolder.current = simState;
+    gameStateHolder.current = simState as unknown as Partial<GameState>;
 
     // 1500 units down -Z in front of camera: beyond old 500-unit cutoff, inside 4000-unit LOD range.
     mockCamera.position.set(0, 0, 0);

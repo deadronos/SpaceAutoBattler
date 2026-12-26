@@ -33,7 +33,8 @@ function startDevServer() {
     );
     const onData = (chunk) => {
       // Vite styles the banner (e.g. a bold port number) regardless of FORCE_COLOR.
-      const text = chunk.toString().replace(/\x1b\[[0-9;]*m/g, '');
+      const ansiEscapeRe = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+      const text = chunk.toString().replace(ansiEscapeRe, '');
       output += text;
       if (text.includes(`localhost:${port}`)) {
         clearTimeout(timer);
@@ -49,6 +50,7 @@ function startDevServer() {
   });
 
   const stop = () => {
+    if (server.pid === undefined) return;
     try {
       process.kill(-server.pid, 'SIGTERM');
     } catch {

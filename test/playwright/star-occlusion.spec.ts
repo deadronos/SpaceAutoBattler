@@ -56,13 +56,13 @@ test.describe('Star occlusion', () => {
             try {
               gl = canvas.getContext('webgl2');
             } catch (e) {
-              console.log(`[probe debug] getContext(webgl2) threw: ${e}`);
+              console.log(`[probe debug] getContext(webgl2) threw: ${String(e)}`);
             }
             if (!gl) {
               try {
                 gl = canvas.getContext('webgl');
               } catch (e) {
-                console.log(`[probe debug] getContext(webgl) threw: ${e}`);
+                console.log(`[probe debug] getContext(webgl) threw: ${String(e)}`);
               }
             }
 
@@ -77,7 +77,7 @@ test.describe('Star occlusion', () => {
                 `[probe debug] WebGL attrs: preserveDrawingBuffer=${attrs.preserveDrawingBuffer}`,
               );
             } catch (e) {
-              console.log(`[probe debug] failed to get context attributes: ${e}`);
+              console.log(`[probe debug] failed to get context attributes: ${String(e)}`);
             }
 
             const buffer = new Uint8Array(4);
@@ -99,7 +99,7 @@ test.describe('Star occlusion', () => {
                 try {
                   gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
                 } catch (e) {
-                  console.log(`[probe debug] readPixels threw: ${e}`);
+                  console.log(`[probe debug] readPixels threw: ${String(e)}`);
                   continue;
                 }
                 const r0 = buffer![0]!;
@@ -123,7 +123,7 @@ test.describe('Star occlusion', () => {
             }
             return false;
           } catch (e) {
-            console.log(`[probe debug] Outer catch caught: ${e}`);
+            console.log(`[probe debug] Outer catch caught: ${String(e)}`);
             return false;
           }
         },

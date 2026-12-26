@@ -198,10 +198,15 @@ vi.mock('three', async () => {
     actual;
   return {
     ...actualNamespace,
-    AxesHelper: vi.fn().mockImplementation(function MockAxesHelper(size: number) {
-      this.size = size;
-      this.dispose = vi.fn();
-    }),
+    AxesHelper: vi.fn(
+      class {
+        size: number;
+        dispose = vi.fn();
+        constructor(size: number) {
+          this.size = size;
+        }
+      },
+    ),
   };
 });
 

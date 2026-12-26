@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-(async () => {
+void (async () => {
   const url = 'http://localhost:8080/spaceautobattler.html?copilot_debug=1';
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
@@ -16,10 +16,10 @@ const { chromium } = require('playwright');
         .map((a) =>
           a._remoteObject && a._remoteObject.value !== undefined
             ? a._remoteObject.value
-            : String(a),
+            : JSON.stringify(a._remoteObject ?? null),
         );
       consoleMessages.push({ type: msg.type(), text: msg.text(), args });
-    } catch (e) {
+    } catch {
       consoleMessages.push({ type: msg.type(), text: msg.text() });
     }
   });
@@ -96,7 +96,7 @@ const { chromium } = require('playwright');
   const outPath = path.resolve(process.cwd(), 'test-output', 'star-disk-inspect.json');
   try {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  } catch (e) {}
+  } catch {}
   fs.writeFileSync(outPath, JSON.stringify(out, null, 2), 'utf8');
   console.log('INSPECT_OK', outPath);
 })();

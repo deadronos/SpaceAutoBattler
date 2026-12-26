@@ -28,7 +28,7 @@ class FakeBridge {
 
   publish(next: MatchState): void {
     this.match = next;
-    for (const listener of [...this.listeners]) listener();
+    for (const listener of Array.from(this.listeners)) listener();
   }
 }
 

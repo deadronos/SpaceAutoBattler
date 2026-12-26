@@ -377,7 +377,6 @@ function createAnchorPattern(hull) {
 
 function addEngineGlow(ship, hull) {
   const anchors = createAnchorPattern(hull);
-  const size = HULL_SIZE_HINTS[hull] ?? new THREE.Vector3(2, 1, 3);
 
   // Base scale calculation from ThrusterInstancedManager:
   // hullScale (approx 1.0 here) * (glowMeshSize * 50) * (1 + throttle * 1.8)
@@ -703,7 +702,7 @@ async function initInternal() {
 }
 
 // Start initialization
-initInternal();
+void initInternal();
 
 // Ensure overlay draws after the frame render when needed
 // Add a 2D overlay canvas for deterministic shield visuals (fallback for headless)

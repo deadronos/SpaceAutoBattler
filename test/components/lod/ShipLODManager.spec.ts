@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { act, cleanup, render } from '@testing-library/react';
@@ -195,7 +196,7 @@ describe('partitionShipsByDistanceInto', () => {
     );
     expect(second.nearShips).toBe(nearRef);
     expect(second.nearShips).toHaveLength(0);
-    expect(second.farShips.map((s) => s.id).sort()).toEqual([1, 2]);
+    expect(second.farShips.map((s) => s.id).sort((a, b) => a - b)).toEqual([1, 2]);
   });
 
   it('matches the pure partitionShipsByDistance result for identical inputs', () => {
@@ -254,7 +255,7 @@ describe('computeLodPartition', () => {
       DEFAULT_HYSTERESIS,
       new Map<number, 'near' | 'far'>(),
     );
-    const nearIds = partition.nearShips.map((s) => s.id).sort();
+    const nearIds = partition.nearShips.map((s) => s.id).sort((a, b) => a - b);
     expect(nearIds).toEqual([1, 2]);
   });
 
@@ -398,7 +399,7 @@ describe('ShipLODManager buffer reuse', () => {
       impostorShipsCalls
         .at(-1)!
         .map((s) => s.id)
-        .sort(),
+        .sort((a, b) => a - b),
     ).toEqual([1, 2]);
   });
 });

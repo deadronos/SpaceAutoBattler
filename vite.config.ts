@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'node:module';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { defineConfig, type Plugin, type UserConfig } from 'vite-plus';
@@ -212,10 +213,6 @@ const sharedIgnorePatterns = [
   'playwright-report/**',
   'tmp/**',
   '.vite-hooks/**',
-  // Not linted yet: enabling these surfaces ~35 type errors and ~100 warnings to clean up first.
-  // The `scripts/**` and `test/**` overrides below take effect once they are removed from here.
-  'scripts/**',
-  'test/**',
   'src/types/**/*.d.ts',
 ];
 
@@ -309,6 +306,18 @@ const isWithinPath = (filePath: string, targetPath: string): boolean =>
   filePath === targetPath || filePath.startsWith(`${targetPath}/`);
 
 const projectRoot = process.cwd();
+const rootRequire = createRequire(import.meta.url);
+const dreiDir = path.dirname(rootRequire.resolve('@react-three/drei/package.json'));
+const dreiRequire = createRequire(path.join(dreiDir, 'package.json'));
+const resolvePkgModuleEntry = (pkgName: string, req = rootRequire): string => {
+  const pkgJsonPath = req.resolve(`${pkgName}/package.json`);
+  const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')) as {
+    module?: string;
+    main?: string;
+  };
+  return path.resolve(path.dirname(pkgJsonPath), pkgJson.module ?? pkgJson.main ?? 'index.js');
+};
+const maathDir = path.dirname(dreiRequire.resolve('maath/package.json'));
 const srcDir = normalizeSlashes(path.resolve(projectRoot, 'src'));
 const hooksDir = `${srcDir}/hooks`;
 const isBuildCommand = process.argv.includes('build');
@@ -402,9 +411,7 @@ export default defineConfig({
     createPrecompressPlugin(),
   ],
   resolve: {
-    alias: {
-      three: path.resolve(projectRoot, 'node_modules', 'three'),
-    },
+    dedupe: ['three'],
   },
   define: {
     __VITEST_DEBUG_BENCH__: JSON.stringify(vitestDebugBench),
@@ -412,14 +419,80 @@ export default defineConfig({
     ...(isDevelopmentBuild ? { 'import.meta.env.DEV': 'true' } : {}),
   },
   test: {
-    include: ['test/**/*.{spec,test}.{ts,tsx}'],
     exclude: ['test/playwright/**'],
-    environment: 'happy-dom',
     setupFiles: path.resolve(projectRoot, 'test/vitest/setupTests.ts'),
     globals: true,
     watch: false,
     testTimeout: 20000,
     pool: 'threads',
+    server: {
+      deps: {
+        // Inline @react-three/drei and its CJS-main/ESM-module transitive deps so their
+        // imports resolve through Vitest's ESM aliases instead of Node's CJS loader
+        // (`require('three')` -> `THREE_CJS_DEPRECATED`).
+        inline: [
+          /@react-three[+/]drei/,
+          /\b(?:maath|troika-three-text|troika-three-utils|three-mesh-bvh|meshline)\b/,
+        ],
+      },
+    },
+    alias: [
+      {
+        find: '@react-three/fiber',
+        replacement: resolvePkgModuleEntry('@react-three/fiber'),
+      },
+      {
+        find: '@react-three/drei',
+        replacement: resolvePkgModuleEntry('@react-three/drei'),
+      },
+      {
+        find: /^maath$/,
+        replacement: path.join(maathDir, 'dist', 'maath.esm.js'),
+      },
+      {
+        find: /^maath\/([^/]+)$/,
+        replacement: path.join(maathDir, '$1', 'dist', 'maath-$1.esm.js'),
+      },
+      {
+        find: 'troika-three-text',
+        replacement: resolvePkgModuleEntry('troika-three-text', dreiRequire),
+      },
+      {
+        find: 'troika-three-utils',
+        replacement: resolvePkgModuleEntry(
+          'troika-three-utils',
+          createRequire(dreiRequire.resolve('troika-three-text/package.json')),
+        ),
+      },
+      {
+        find: 'three-mesh-bvh',
+        replacement: resolvePkgModuleEntry('three-mesh-bvh', dreiRequire),
+      },
+      {
+        find: 'meshline',
+        replacement: resolvePkgModuleEntry('meshline', dreiRequire),
+      },
+    ],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          include: ['test/**/*.{spec,test}.ts'],
+          exclude: ['test/playwright/**'],
+          environment: 'node',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          include: ['test/**/*.{spec,test}.tsx'],
+          exclude: ['test/playwright/**'],
+          environment: 'happy-dom',
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

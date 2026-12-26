@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /**
  * BloomProvider Integration Tests
  *

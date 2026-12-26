@@ -461,7 +461,6 @@ describe('extended projectile behaviours', () => {
     (state.queries.projectiles.entities as ProjectileEntity[]).push(projectile);
 
     const initialNearbyHp = nearby.ship.hp;
-    const initialXp = attacker.ship.xp;
 
     resolveProjectiles(state, 0.1);
 

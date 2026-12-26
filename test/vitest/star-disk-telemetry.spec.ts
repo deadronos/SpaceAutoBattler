@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
 import { createTestGameState } from './helpers/fixtures.js';
 
