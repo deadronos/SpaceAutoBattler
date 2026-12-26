@@ -184,7 +184,7 @@ export function Battlefield(): React.ReactElement {
 
   return (
     <Canvas
-      shadows
+      shadows="percentage"
       frameloop="always"
       gl={{ preserveDrawingBuffer: isCopilotDebugEnabled() }}
       camera={{
