@@ -112,10 +112,11 @@ const SHIELD_TUNING = {
   redBoostPower: 1.32,
   redBoostMultiplier: 1.45,
   redTint: '#ba2b2b',
-  edgeAlphaMul: 0.9,
-  fillAlphaMul: 0.2,
-  minAlphaFloor: 0.1,
+  edgeAlphaMul: 0.62,
+  fillAlphaMul: 0.08,
+  minAlphaFloor: 0.04,
   fillTintMul: 1.05,
+  depthTest: true,
 };
 
 const SHIELD_VISUAL_DEFAULTS = {
@@ -123,17 +124,17 @@ const SHIELD_VISUAL_DEFAULTS = {
   hexScale: 12,
   edgeWidth: 0.1,
   maxAlpha: 0.5,
-  geometrySegments: 128,
+  geometrySegments: 48,
   shieldScale: { x: 1, y: 0.65, z: 1 },
   materialKind: 'hex',
 };
 
 const SHIELD_VISUALS = {
-  fighter: { margin: 1.1, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  corvette: { margin: 1.1, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  frigate: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  destroyer: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  carrier: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
+  fighter: { margin: 1.1, hexScale: 18, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  corvette: { margin: 1.1, hexScale: 20, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  frigate: { margin: 1.12, hexScale: 24, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  destroyer: { margin: 1.12, hexScale: 26, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  carrier: { margin: 1.12, hexScale: 30, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
 };
 
 function getShieldVisuals(hull) {
@@ -162,7 +163,7 @@ function createShieldHexShaderMaterial(hull, team) {
   const mat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    depthTest: false,
+    depthTest: SHIELD_TUNING.depthTest,
     uniforms: {
       uTime: { value: 0 },
       uTint: { value: colorFromConfig(team === 'blue' ? TEAM_COLORS.blue : SHIELD_TUNING.redTint) },
@@ -182,7 +183,6 @@ function createShieldHexShaderMaterial(hull, team) {
       varying vec3 vCenter;
 
       void main() {
-        vec3 N = normalize(position);
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         vCenter = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -199,10 +199,11 @@ function createShieldHexShaderMaterial(hull, team) {
       uniform float uEdgeWidth;
       uniform float uMaxAlpha;
       uniform float uEdgeAlphaMul;
-      uniform float uEdgeGlowMul;
       uniform float uFillAlphaMul;
       uniform float uMinAlphaFloor;
       uniform float uFillTintMul;
+
+      float hash(vec2 p){return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453);}
 
       float sdHexagon(vec2 p, float r) {
         const vec3 k = vec3(-0.8660254, 0.5, 0.5773503);
@@ -230,20 +231,52 @@ function createShieldHexShaderMaterial(hull, team) {
         return p - center;
       }
 
-      void main(){
-        vec3 N = normalize(vWorldPos - vCenter);
-        vec2 uv = vec2(atan(N.z, N.x)/6.2831853 + 0.5, acos(N.y)/3.1415926);
-        uv *= uHexScale;
+      void evalHexFace(vec2 faceAngles, out float faceBorder, out float faceSparkle) {
+        vec2 uv = (faceAngles / 3.14159265) * uHexScale;
         vec2 cell = hexLocal(uv);
         float d = sdHexagon(cell, 0.5);
         float w = max(0.0001, uEdgeWidth);
-        float border = 1.0 - smoothstep(0.0, w, abs(d));
+        faceBorder = 1.0 - smoothstep(0.0, w, abs(d));
+        faceSparkle = hash(floor(uv));
+      }
+
+      void main(){
+        vec3 N = normalize(vWorldPos - vCenter);
+        vec3 triW = pow(abs(N), vec3(8.0));
+        triW /= max(dot(triW, vec3(1.0)), 1e-5);
+
+        float border = 0.0;
+        float edgeGlow = 0.0;
+        if (triW.x > 0.005) {
+          float b; float s;
+          evalHexFace(vec2(atan(N.z, abs(N.x)), atan(N.y, abs(N.x))), b, s);
+          border += triW.x * b;
+          edgeGlow += triW.x * b * (0.7 + 0.3 * s);
+        }
+        if (triW.y > 0.005) {
+          float b; float s;
+          evalHexFace(vec2(atan(N.x, abs(N.y)), atan(N.z, abs(N.y))), b, s);
+          border += triW.y * b;
+          edgeGlow += triW.y * b * (0.7 + 0.3 * s);
+        }
+        if (triW.z > 0.005) {
+          float b; float s;
+          evalHexFace(vec2(atan(N.x, abs(N.z)), atan(N.y, abs(N.z))), b, s);
+          border += triW.z * b;
+          edgeGlow += triW.z * b * (0.7 + 0.3 * s);
+        }
+
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndotv = abs(dot(N, V));
+        float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.4);
+        float rimWeight = mix(0.18, 1.0, fresnel);
 
         float fill = clamp(1.0 - border, 0.0, 1.0);
-        vec3 base = uTint * (0.9 * border + uFillTintMul * fill);
+        vec3 base = uTint * (0.9 * edgeGlow + uFillTintMul * fill + fresnel * 0.55);
         vec3 baseCol = clamp(base, 0.0, 1.0);
 
-        float alphaBase = uOpacity * uMaxAlpha * (border * uEdgeAlphaMul + fill * uFillAlphaMul);
+        float patternAlpha = (edgeGlow * uEdgeAlphaMul + fill * uFillAlphaMul) * rimWeight + fresnel * 0.55;
+        float alphaBase = uOpacity * uMaxAlpha * clamp(patternAlpha, 0.0, 1.0);
         alphaBase = max(alphaBase, uOpacity * uMaxAlpha * uMinAlphaFloor);
 
         float alpha = clamp(alphaBase, 0.0, 1.0);
@@ -272,11 +305,30 @@ function addShield(ship, hull) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'ShieldBubble'; // Name expected by test
 
-  const r = FALLBACK_SHIELD_RADIUS_BY_HULL[hull] ?? 2.0;
+  const box = new THREE.Box3().setFromObject(ship);
+  const sphere = new THREE.Sphere();
+  box.getBoundingSphere(sphere);
+  const computedRadius =
+    Number.isFinite(sphere.radius) && sphere.radius > 0
+      ? sphere.radius * visuals.margin
+      : (FALLBACK_SHIELD_RADIUS_BY_HULL[hull] ?? 2.0);
   const vs = visuals.shieldScale;
-  mesh.scale.set(vs.x * r, vs.y * r, vs.z * r);
+  mesh.scale.set(vs.x * computedRadius, vs.y * computedRadius, vs.z * computedRadius);
 
   ship.add(mesh);
+}
+
+function frameCameraToObject(object) {
+  const box = new THREE.Box3().setFromObject(object);
+  const sphere = new THREE.Sphere();
+  box.getBoundingSphere(sphere);
+  const radius = Number.isFinite(sphere.radius) && sphere.radius > 0 ? sphere.radius : 4;
+  const dist = Math.max(radius * 2.8, 6);
+  camera.near = Math.max(0.1, dist * 0.01);
+  camera.far = Math.max(1000, dist * 10);
+  camera.position.set(dist * 0.45, dist * 0.35, dist * 0.85);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
 }
 
 // --- Engine Glow Config & Logic (ported from src/components/thrusters/ThrusterInstancedManager.tsx) ---
@@ -551,6 +603,9 @@ async function loadShip() {
         // --- Apply Shield if enabled ---
         if (shieldEnabled) {
           addShield(shipModel, hullId);
+          // Frame camera from the full ship+shield bounding sphere so the
+          // camera never clips inside large GLTF hulls during shield tests.
+          frameCameraToObject(shipModel);
         }
 
         updateStatus(`Loaded ${hullId}`);
@@ -611,6 +666,8 @@ async function loadShip() {
  * Render a single frame
  */
 function renderFrame() {
+  renderer.toneMapping = postprocessing ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+  renderer.toneMappingExposure = postprocessing ? 1.25 : 1.0;
   renderer.render(scene, camera);
   renderComplete = true;
   updateStatus(`Rendered frame ${frame}`);
