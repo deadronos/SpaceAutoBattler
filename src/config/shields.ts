@@ -37,14 +37,15 @@ export interface ShieldVisualSettings {
   };
 }
 
-// Tunable per-hull shield visuals; values are conservative defaults.
+// Tunable per-hull shield visuals; lower hexScale + thinner edges + lower resting
+// maxAlpha preserve GLTF hull silhouette readability at default battlefield camera distance.
 export const SHIELD_VISUALS: Record<ShipHull, ShieldVisualSettings> = {
   // Default hulls inherit shieldScale from SHIELD_VISUAL_DEFAULTS; override per hull if desired
-  fighter: { margin: 1.1, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  corvette: { margin: 1.1, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  frigate: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  destroyer: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
-  carrier: { margin: 1.12, hexScale: 80, edgeWidth: 0.26, maxAlpha: 0.6, materialKind: 'hex' },
+  fighter: { margin: 1.1, hexScale: 18, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  corvette: { margin: 1.1, hexScale: 20, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  frigate: { margin: 1.12, hexScale: 24, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  destroyer: { margin: 1.12, hexScale: 26, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
+  carrier: { margin: 1.12, hexScale: 30, edgeWidth: 0.14, maxAlpha: 0.42, materialKind: 'hex' },
 };
 
 export const SHIELD_VISUAL_DEFAULTS: Required<ShieldVisualSettings> = {
@@ -148,9 +149,9 @@ export const SHIELD_TUNING: ShieldTuning = {
   redBoostPower: 1.32,
   redBoostMultiplier: 1.45,
   redTint: '#ba2b2b',
-  edgeAlphaMul: 0.9,
-  fillAlphaMul: 0.2,
-  minAlphaFloor: 0.1,
+  edgeAlphaMul: 0.62,
+  fillAlphaMul: 0.08,
+  minAlphaFloor: 0.04,
   fillTintMul: 1.05,
   depthTest: true,
 };
@@ -193,7 +194,7 @@ export const SHIELD_RIPPLE_TUNING: ShieldRippleTuning = {
   coalesceWindow: 0.03,
   rippleLife: 0.9,
   blendMode: 1,
-  ignoreMaxAlpha: false,
+  ignoreMaxAlpha: true,
   colorMul: 1.5,
   strength: 1.7,
   minRenderAmp: 0.001,

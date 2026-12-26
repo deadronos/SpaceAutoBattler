@@ -126,4 +126,19 @@ describe('Shield geometry LOD and polar UV projection', () => {
     expect(shader).toContain('atan(');
     expect(shader).not.toContain('acos(clamp(N.y');
   });
+
+  it('weights resting shield visibility with a Fresnel rim so hull silhouettes read clearly', () => {
+    const shader = buildShieldHexFragmentShader();
+    expect(shader).toContain('cameraPosition');
+    expect(shader).toContain('fresnel');
+    expect(shader).toContain('rimWeight');
+
+    for (const hull of ['fighter', 'corvette', 'frigate', 'destroyer', 'carrier'] as const) {
+      const visuals = getShieldVisuals(hull);
+      expect(visuals.hexScale).toBeLessThanOrEqual(32);
+      expect(visuals.maxAlpha).toBeLessThanOrEqual(0.5);
+    }
+    expect(SHIELD_TUNING.edgeAlphaMul).toBeLessThan(0.8);
+    expect(SHIELD_TUNING.fillAlphaMul).toBeLessThanOrEqual(0.12);
+  });
 });

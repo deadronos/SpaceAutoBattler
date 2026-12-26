@@ -115,7 +115,7 @@ export interface ParticleTrailsConfig {
 }
 
 /** Conservative default radial softness for exhaust sprites (0 = hard edge). */
-export const PARTICLE_TRAIL_DEFAULT_SOFTNESS = 2.0;
+export const PARTICLE_TRAIL_DEFAULT_SOFTNESS = 1.6;
 
 /**
  * Configuration for particle trail effects (engine exhaust).
@@ -123,10 +123,10 @@ export const PARTICLE_TRAIL_DEFAULT_SOFTNESS = 2.0;
 export const PARTICLE_TRAILS_CONFIG: ParticleTrailsConfig = {
   enabled: true,
   maxParticles: 5000,
-  lifetime: 0.9,
-  size: 0.72,
-  opacity: 0.75,
-  additiveBlending: false,
+  lifetime: 1.25,
+  size: 0.95,
+  opacity: 0.85,
+  additiveBlending: true,
   depthTest: true,
   depthWrite: false,
   minThrottle: 0.1,

@@ -240,8 +240,15 @@ export function buildShieldHexFragmentShader(): string {
         vec3 rippleTint = mix(vec3(1.0), uTint, uRippleTintMix) * uRippleColorMul;
         vec3 finalRippleColor = rippleColor * rippleTint;
 
+        // Fresnel rim weighting keeps the center transparent so GLTF hull
+        // silhouettes read cleanly while outlining the shield boundary.
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float ndotv = abs(dot(N, V));
+        float fresnel = pow(1.0 - clamp(ndotv, 0.0, 1.0), 2.4);
+        float rimWeight = mix(0.18, 1.0, fresnel);
+
         float fill = clamp(1.0 - border, 0.0, 1.0);
-        vec3 base = uTint * (0.9 * edgeGlow + uFillTintMul * fill);
+        vec3 base = uTint * (0.9 * edgeGlow + uFillTintMul * fill + fresnel * 0.55);
         vec3 baseCol = clamp(base, 0.0, 1.0);
         if(uTeamIsRed > 0.5 && uEnableRedBoost > 0.5) {
           baseCol = clamp(pow(baseCol, vec3(uRedBoostPow)) * uRedBoostMul, 0.0, 1.0);
@@ -255,7 +262,8 @@ export function buildShieldHexFragmentShader(): string {
           col = added / (1.0 + added);
         }
 
-        float alphaBase = uOpacity * uMaxAlpha * (edgeGlow * uEdgeAlphaMul + fill * uFillAlphaMul);
+        float patternAlpha = (edgeGlow * uEdgeAlphaMul + fill * uFillAlphaMul) * rimWeight + fresnel * 0.55;
+        float alphaBase = uOpacity * uMaxAlpha * clamp(patternAlpha, 0.0, 1.0);
         alphaBase = max(alphaBase, uOpacity * uMaxAlpha * uMinAlphaFloor);
         float rippleContribution = clamp(rippleMax * (0.5 + 0.5 * border) * uRippleStrength, 0.0, 1.0);
         float alpha;
