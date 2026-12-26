@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import {
   Color,
   ConeGeometry,
+  Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
@@ -13,6 +14,26 @@ import {
 } from 'three';
 import { useOptionalSimulationBridge } from '../../app/context.js';
 import { DEFAULT_TRANSFORM_CAPACITY } from '../../worker/transformsLayout.js';
+
+const WORKER_SHIP_VISUAL_SCALE_MULTIPLIER = 12;
+const WORKER_SHIP_MIN_VISUAL_SCALE = 8;
+
+export function getWorkerShipVisualScale(transformScale: number): number {
+  const safeScale = Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 0;
+  return Math.max(safeScale * WORKER_SHIP_VISUAL_SCALE_MULTIPLIER, WORKER_SHIP_MIN_VISUAL_SCALE);
+}
+
+export function createWorkerShipGeometry(): ConeGeometry {
+  const geometry = new ConeGeometry(0.6, 1.6, 6);
+  const position = geometry.getAttribute('position');
+  if (!position) {
+    geometry.dispose();
+    throw new Error('Worker ship geometry is missing position data.');
+  }
+  const color = new Float32Array(position.count * 3).fill(1);
+  geometry.setAttribute('color', new Float32BufferAttribute(color, 3));
+  return geometry;
+}
 
 export function WorkerShipsLayer({
   capacity = DEFAULT_TRANSFORM_CAPACITY,
@@ -27,14 +48,12 @@ export function WorkerShipsLayer({
     tick: number;
   } | null>(null);
 
-  const geometry = useMemo(() => new ConeGeometry(0.6, 1.6, 6), []);
+  const geometry = useMemo(() => createWorkerShipGeometry(), []);
   const material = useMemo(
     () =>
       new MeshBasicMaterial({
         vertexColors: true,
-        transparent: true,
-        opacity: 0.75,
-        depthWrite: false,
+        toneMapped: false,
       }),
     [],
   );
@@ -113,7 +132,7 @@ export function WorkerShipsLayer({
         views.rotations[rBase + 3] ?? 1,
       );
 
-      const baseScale = Math.max(0.2, views.scales[slot] ?? 1);
+      const baseScale = getWorkerShipVisualScale(views.scales[slot] ?? 1);
       temp.scale.setScalar(baseScale);
 
       temp.matrix.compose(temp.pos, temp.quat, temp.scale);
