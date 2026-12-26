@@ -1,6 +1,6 @@
 {
   "name": "space-autobattler",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "type": "module",
   "private": true,
   "repository": {
@@ -39,41 +39,10 @@
     "assets:compress:check": "node ./scripts/assets/compress-gltf.mjs --check",
     "prepare": "node -e \"if (!process.env.CI) try { require('child_process').execSync('vp config', { stdio: 'inherit' }); } catch {}\""
   },
-  "pnpm": {
-    "supportedArchitectures": {
-      "os": [
-        "linux",
-        "darwin"
-      ],
-      "cpu": [
-        "x64",
-        "arm64"
-      ]
-    },
-    "overrides": {
-      "three": "$three",
-      "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
-      "@voidzero-dev/vite-plus-core": "8.4.4001",
-      "brace-expansion": "^5.0.12",
-      "minimatch@9>brace-expansion": "^2.0.2",
-      "nanoid": "^3.3.18",
-      "source-map-js": "^1.2.2",
-      "yaml": "^2.8.3"
-    },
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "@voidzero-dev/*",
-      "@rolldown/*",
-      "@oxfmt/*",
-      "@oxlint/*",
-      "@oxlint-tsgolint/*",
-      "vite-plus"
-    ]
-  },
   "devDependencies": {
-    "@babel/core": "^8.1.8",
+    "@babel/core": "^8.1.9",
     "@gltf-transform/cli": "4.5.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -81,24 +50,24 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",
     "c8": "^12.0.0",
     "esbuild": "^0.28.2",
-    "glob": "^15.0.10",
+    "glob": "^15.0.15",
     "happy-dom": "^21.0.4",
     "jiti": "^2.7.0",
     "pixelmatch": "^8.0.0",
-    "playwright": "^1.66.0",
+    "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "react-test-renderer": "^19.3.1",
-    "rollup": "^4.71.1",
+    "rollup": "^5.2.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
-    "vite-plus": "1.11.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vite-plus": "1.12.0",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },
@@ -107,14 +76,14 @@
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "miniplex": "^2.0.0",
-    "n8ao": "^2.1.1",
+    "n8ao": "^2.1.2",
     "postprocessing": "^6.39.6",
     "r3f-perf": "^7.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.187.0",
+    "three": "catalog:",
     "three-stdlib": "^2.36.1",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
-  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0"
 }
