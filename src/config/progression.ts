@@ -40,7 +40,7 @@ export const DAMAGE_EFFECTIVENESS: DamageEffectiveness = {
   kinetic: { hull: 1.0, shield: 0.8, armor: 1.2 }, // Good vs armor, poor vs shields
   plasma: { hull: 1.1, shield: 0.9, armor: 1.3 }, // Best vs armor, decent overall
   ion: { hull: 0.7, shield: 1.4, armor: 0.9 }, // Excellent vs shields, poor vs hull
-  explosive: { hull: 1.2, shield: 0.6, armor: 1.1 }, // Great vs hull, terrible vs shields
+  explosive: { hull: 1.2, shield: 0.8, armor: 1.1 }, // Great vs hull, moderate vs shields
 };
 
 // Captain System Configuration

@@ -29,8 +29,8 @@ describe('fleetComposer config & helpers', () => {
       fighter: 50,
       corvette: 120,
       frigate: 180,
-      destroyer: 320,
-      carrier: 380,
+      destroyer: 400,
+      carrier: 520,
     });
   });
 
@@ -39,16 +39,16 @@ describe('fleetComposer config & helpers', () => {
       fighter: 2, // 100
       corvette: 2, // 240
       frigate: 1, // 180
-      destroyer: 1, // 320
+      destroyer: 1, // 400
       carrier: 0, // 0
     };
-    expect(computeFleetCost(counts)).toBe(840);
+    expect(computeFleetCost(counts)).toBe(920);
     expect(isFleetWithinBudget(counts)).toBe(true);
-    expect(isFleetWithinBudget(counts, 840)).toBe(true);
-    expect(isFleetWithinBudget(counts, 839)).toBe(false);
+    expect(isFleetWithinBudget(counts, 920)).toBe(true);
+    expect(isFleetWithinBudget(counts, 919)).toBe(false);
 
-    const overBudget = { ...counts, carrier: 1 }; // 1220
-    expect(computeFleetCost(overBudget)).toBe(1220);
+    const overBudget = { ...counts, carrier: 1 }; // 1440
+    expect(computeFleetCost(overBudget)).toBe(1440);
     expect(isFleetWithinBudget(overBudget)).toBe(false);
 
     expect(isFleetWithinBudget({ ...createEmptyRosterCounts(), fighter: -1 })).toBe(false);
@@ -164,7 +164,7 @@ describe('FleetComposerPanel', () => {
     render(
       React.createElement(FleetComposerPanel, {
         open: true,
-        budget: 500,
+        budget: 600,
         initialBlue,
         initialRed,
         onClose,
@@ -173,8 +173,8 @@ describe('FleetComposerPanel', () => {
     );
 
     expect(screen.getByRole('dialog')).toBeDefined();
-    expect(screen.getByTestId('blue-budget').textContent).toContain('50 / 500');
-    expect(screen.getByTestId('red-budget').textContent).toContain('100 / 500');
+    expect(screen.getByTestId('blue-budget').textContent).toContain('50 / 600');
+    expect(screen.getByTestId('red-budget').textContent).toContain('100 / 600');
 
     const launchBtn = screen.getByRole('button', { name: 'Launch Battle' }) as HTMLButtonElement;
     expect(launchBtn.disabled).toBe(false);
@@ -184,15 +184,15 @@ describe('FleetComposerPanel', () => {
     expect(screen.getByTestId('blue-fighter-count').textContent).toBe('0');
     expect(launchBtn.disabled).toBe(true);
 
-    // Add 2 Carriers to Blue -> 760 / 500 -> over budget disables launch
+    // Add 2 Carriers to Blue -> 1040 / 600 -> over budget disables launch
     fireEvent.click(screen.getByRole('button', { name: 'Increase Blue Carrier' }));
     fireEvent.click(screen.getByRole('button', { name: 'Increase Blue Carrier' }));
-    expect(screen.getByTestId('blue-budget').textContent).toContain('760 / 500');
+    expect(screen.getByTestId('blue-budget').textContent).toContain('1040 / 600');
     expect(launchBtn.disabled).toBe(true);
 
-    // Remove 1 Carrier -> 380 / 500 -> valid again
+    // Remove 1 Carrier -> 520 / 600 -> valid again
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Blue Carrier' }));
-    expect(screen.getByTestId('blue-budget').textContent).toContain('380 / 500');
+    expect(screen.getByTestId('blue-budget').textContent).toContain('520 / 600');
     expect(launchBtn.disabled).toBe(false);
 
     // Change Blue formation & doctrine
@@ -203,18 +203,18 @@ describe('FleetComposerPanel', () => {
       target: { value: 'defensive' },
     });
 
-    // Apply Wolfpack preset to Red (960 pts > 500 -> disables launch)
+    // Apply Wolfpack preset to Red (960 pts > 600 -> disables launch)
     const redSection = screen.getByRole('region', { name: 'Red Fleet' });
     fireEvent.click(within(redSection).getByRole('button', { name: 'Wolfpack' }));
-    expect(screen.getByTestId('red-budget').textContent).toContain('960 / 500');
+    expect(screen.getByTestId('red-budget').textContent).toContain('960 / 600');
     expect(launchBtn.disabled).toBe(true);
 
-    // Bring Red back within 500 budget by removing corvettes & frigates
+    // Bring Red back within 600 budget by removing corvettes & frigates
     for (let i = 0; i < 4; i++) {
       fireEvent.click(screen.getByRole('button', { name: 'Decrease Red Corvette' }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Decrease Red Frigate' }));
-    expect(screen.getByTestId('red-budget').textContent).toContain('300 / 500');
+    expect(screen.getByTestId('red-budget').textContent).toContain('300 / 600');
     expect(launchBtn.disabled).toBe(false);
 
     fireEvent.click(launchBtn);

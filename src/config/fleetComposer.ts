@@ -14,8 +14,8 @@ export const HULL_POINT_COSTS: Record<ShipHull, number> = {
   fighter: 50,
   corvette: 120,
   frigate: 180,
-  destroyer: 320,
-  carrier: 380,
+  destroyer: 400,
+  carrier: 520,
 };
 
 /** Default point-buy budget per team. */
@@ -119,7 +119,7 @@ export const FLEET_PRESETS: Record<FleetPresetId, FleetPresetConfig> = {
     description: 'Combined-arms squadron with escort screen and destroyer anchor.',
     spec: {
       counts: {
-        fighter: 3,
+        fighter: 2,
         corvette: 1,
         frigate: 2,
         destroyer: 1,
@@ -135,8 +135,8 @@ export const FLEET_PRESETS: Record<FleetPresetId, FleetPresetConfig> = {
     description: 'Fleet carrier supported by a protective fighter and corvette screen.',
     spec: {
       counts: {
-        fighter: 4,
-        corvette: 2,
+        fighter: 2,
+        corvette: 1,
         frigate: 1,
         destroyer: 0,
         carrier: 1,
@@ -153,7 +153,7 @@ export const FLEET_PRESETS: Record<FleetPresetId, FleetPresetConfig> = {
       counts: {
         fighter: 0,
         corvette: 0,
-        frigate: 2,
+        frigate: 1,
         destroyer: 2,
         carrier: 0,
       },

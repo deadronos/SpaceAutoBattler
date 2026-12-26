@@ -26,7 +26,7 @@ export const CARRIER_LAUNCH_CONFIG: CarrierLaunchConfig = Object.freeze({
   maxActive: 6,
   cooldownSeconds: 1.5,
   batchSize: 1,
-  reserve: 18,
+  reserve: 12,
   formation: DEFAULT_LAUNCH_FORMATION,
   jitterRadius: 1.25,
 });
