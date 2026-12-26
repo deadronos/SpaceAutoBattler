@@ -20,11 +20,12 @@ export const FIGHTER_STATS: ShipStats = {
   turrets: [
     {
       offset: new Vector3(0, -0.05, -0.6),
-      damage: 26,
-      fireRate: 4.5,
-      projectileSpeed: 58,
+      damage: 34,
+      fireRate: 4.2,
+      projectileSpeed: 72,
       range: 380,
       bulletType: 'torpedo:standard',
+      damageType: 'explosive',
       projectileCategory: 'torpedo',
       minYaw: -Math.PI * 0.35,
       maxYaw: Math.PI * 0.35,

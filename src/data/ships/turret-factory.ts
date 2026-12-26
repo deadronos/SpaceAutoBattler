@@ -140,9 +140,9 @@ export function createTorpedoTurret(
 ): TurretSpec {
   return {
     offset,
-    damage: 42,
+    damage: 56,
     fireRate: 5.0,
-    projectileSpeed: 55,
+    projectileSpeed: 72,
     range: 680,
     bulletType: 'torpedo:standard',
     // Torpedo warheads are explosive: strong vs hull, weak vs shields.
