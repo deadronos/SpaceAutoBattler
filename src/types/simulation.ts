@@ -200,6 +200,8 @@ export interface GameState {
   turretsByShip?: Map<number, Set<TurretEntity>>;
   /** Seeded random number generator for deterministic simulation. */
   rng: SeededRng;
+  /** Active match RNG seed (used for deterministic resets and shareable match URLs). */
+  matchSeed?: number;
   /** Whether simulation is paused (authoritative mirror of UI state). */
   paused: boolean;
   /** Global time scale multiplier (1 = real-time). */

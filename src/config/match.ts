@@ -9,4 +9,7 @@ export const MATCH_CONFIG: MatchConfig = Object.freeze({
   rematchDelaySeconds: 5,
 });
 
+/** Canonical default RNG seed for deterministic match startup and resets. */
+export const DEFAULT_GAME_SEED = 1337;
+
 export type { MatchConfig };

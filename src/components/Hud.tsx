@@ -16,6 +16,7 @@ import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
 import { useWorkerHudTelemetry } from '../hooks/useWorkerHudTelemetry.js';
 import type { TeamFleetSpec } from '../config/fleetComposer.js';
+import { DEFAULT_SECTOR_PRESET_ID } from '../config/sectorPresets.js';
 import { DEFAULT_GAME_SEED } from '../game/createGameState.js';
 import { launchCustomFleetBattle } from '../game/customFleetBattle.js';
 import { buildAfterActionReport } from '../game/matchStats.js';
@@ -89,15 +90,19 @@ export function Hud(): React.ReactElement {
   const fleetComposerOpen = useUiStore((s) => Boolean(s.fleetComposerOpen));
   const setFleetComposerOpen = useUiStore((s) => s.setFleetComposerOpen);
   const matchMode = useUiStore((s) => s.matchMode ?? 'annihilation');
-  const sectorPreset = useUiStore((s) => s.sectorPreset ?? 'deep-space');
+  const matchSeed = useUiStore((s) => s.matchSeed ?? DEFAULT_GAME_SEED);
+  const sectorPreset = useUiStore((s) => s.sectorPreset ?? DEFAULT_SECTOR_PRESET_ID);
+  const activeCustomSpecs = useUiStore((s) => s.activeCustomSpecs ?? null);
+  const setActiveCustomSpecs = useUiStore((s) => s.setActiveCustomSpecs);
   const setCameraFollowEnabled = useUiStore((s) => s.setCameraFollowEnabled);
   const selectShip = useUiStore((s) => s.selectShip);
   const showDevErrors = import.meta.env.DEV;
   const [dismissedEndedTick, setDismissedEndedTick] = useState<number | null>(null);
-  const [lastCustomSpecs, setLastCustomSpecs] = useState<{
+  const [localCustomSpecs, setLocalCustomSpecs] = useState<{
     blue: TeamFleetSpec;
     red: TeamFleetSpec;
   } | null>(null);
+  const lastCustomSpecs = activeCustomSpecs ?? localCustomSpecs;
 
   useEffect(() => {
     if (!state) return;
@@ -133,18 +138,19 @@ export function Hud(): React.ReactElement {
     return report;
   }, [aarOpen, state, matchWinner]);
 
+  const activeSeed = state?.matchSeed ?? matchSeed;
   const shareUrl = useMemo(() => {
     if (!aarOpen) return undefined;
     const base =
       typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '/';
     return encodeMatchUrl(base, {
-      seed: DEFAULT_GAME_SEED,
+      seed: activeSeed,
       mode: matchMode,
       sector: sectorPreset,
       blue: lastCustomSpecs ? encodeRosterCompact(lastCustomSpecs.blue.counts) : undefined,
       red: lastCustomSpecs ? encodeRosterCompact(lastCustomSpecs.red.counts) : undefined,
     });
-  }, [aarOpen, matchMode, sectorPreset, lastCustomSpecs]);
+  }, [aarOpen, activeSeed, matchMode, sectorPreset, lastCustomSpecs]);
 
   const handleCloseFleetComposer = useCallback(() => {
     setFleetComposerOpen?.(false);
@@ -152,7 +158,9 @@ export function Hud(): React.ReactElement {
 
   const handleLaunchCustomBattle = useCallback(
     (blueSpec: TeamFleetSpec, redSpec: TeamFleetSpec) => {
-      setLastCustomSpecs({ blue: blueSpec, red: redSpec });
+      const nextSpecs = { blue: blueSpec, red: redSpec };
+      setLocalCustomSpecs(nextSpecs);
+      setActiveCustomSpecs?.(nextSpecs);
       setDismissedEndedTick(null);
       const workerOnly = shouldRenderWorkerShipsOnly();
       if (!workerOnly && state) {
@@ -163,7 +171,7 @@ export function Hud(): React.ReactElement {
       bridge?.launchCustomFleet(blueSpec, redSpec, matchMode);
       setFleetComposerOpen?.(false);
     },
-    [state, bridge, matchMode, setFleetComposerOpen],
+    [state, bridge, matchMode, setFleetComposerOpen, setActiveCustomSpecs],
   );
 
   const handleCloseAar = useCallback(() => {

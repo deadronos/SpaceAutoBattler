@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { GameState } from '../types/index.js';
-import { createGameState, disposeGameState, spawnInitialFleets } from '../game/state.js';
+import { createGameState, disposeGameState } from '../game/state.js';
+import { applyStartupMatchConfig, readStartupMatchConfig } from '../game/matchUrlHydration.js';
+import { useUiStore } from './uiStore.js';
 import { installE2eDebugSurface } from '../game/e2eDebugSurface.js';
 import { SimulationBridge, shouldRenderWorkerShipsOnly } from '../game/SimulationBridge.js';
 import { useSimulationBridge } from '../hooks/useSimulationBridge.js';
@@ -28,9 +30,20 @@ export function GameProvider({ children, fallback = null }: GameProviderProps): 
 
     void (async () => {
       const renderWorkerOnly = shouldRenderWorkerShipsOnly();
-      const created = await createGameState({ renderOnly: renderWorkerOnly });
+      const startupConfig = readStartupMatchConfig();
+      if (startupConfig.hasExplicitParams) {
+        const ui = useUiStore.getState();
+        ui.setMatchSeed(startupConfig.seed);
+        ui.setMatchMode(startupConfig.mode);
+        ui.setSectorPreset(startupConfig.sector);
+        ui.setActiveCustomSpecs(startupConfig.customSpecs);
+      }
+      const created = await createGameState({
+        renderOnly: renderWorkerOnly,
+        seed: startupConfig.seed,
+      });
       if (!renderWorkerOnly) {
-        spawnInitialFleets(created);
+        applyStartupMatchConfig(created, startupConfig);
       }
       // E2E-only debug surface: when the URL contains ?e2e=1, expose a minimal
       // introspection API on window for Playwright to poll entity counts.

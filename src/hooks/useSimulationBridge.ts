@@ -6,6 +6,7 @@ import {
   shouldEnableWorkerSimulation,
 } from '../game/SimulationBridge.js';
 import { useUiStore } from '../app/uiStore.js';
+import { readStartupMatchConfig } from '../utils/matchUrlHydration.js';
 import { reportE2EError, reportConfigError } from '../utils/errorReporting.js';
 
 export interface SimulationBridgeHandle {
@@ -39,12 +40,14 @@ export function useSimulationBridge(): SimulationBridgeHandle {
     if (!shouldEnableWorkerSimulation()) return;
     if (simBridgeRef.current) return;
 
+    const startupConfig = readStartupMatchConfig();
+    const initialMode = startupConfig.hasExplicitParams ? startupConfig.mode : matchMode;
     const bridge = new SimulationBridge({
-      seed: 1337,
+      seed: startupConfig.seed,
       capacity: 4096,
       startPaused: paused,
       timeScale,
-      matchMode,
+      matchMode: initialMode,
       aiOverrides: {
         aiVerticalEnabled,
         aiEngagementBoostEnabled,
@@ -59,14 +62,25 @@ export function useSimulationBridge(): SimulationBridgeHandle {
     simBridgeRef.current = bridge;
     setSimBridge(bridge);
 
-    void bridge.ready().catch((error) => {
-      try {
-        globalThis.console?.error?.('[GameProvider] worker init failed', error);
-      } catch (logError) {
-        reportConfigError('console.error.worker-init', logError);
-      }
-      reportE2EError('worker-init', error);
-    });
+    void bridge
+      .ready()
+      .then(() => {
+        if (startupConfig.customSpecs && simBridgeRef.current === bridge) {
+          bridge.launchCustomFleet(
+            startupConfig.customSpecs.blue,
+            startupConfig.customSpecs.red,
+            initialMode,
+          );
+        }
+      })
+      .catch((error) => {
+        try {
+          globalThis.console?.error?.('[GameProvider] worker init failed', error);
+        } catch (logError) {
+          reportConfigError('console.error.worker-init', logError);
+        }
+        reportE2EError('worker-init', error);
+      });
 
     return () => {
       simBridgeRef.current?.dispose();
