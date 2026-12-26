@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { Vector3 } from 'three';
-import type { GameState, MatchState, ShipEntity } from '../types/index.js';
+import type { MatchState, ShipEntity } from '../types/index.js';
 import { useOptionalGameState } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
@@ -16,24 +15,13 @@ import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
 import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
 import { useWorkerHudTelemetry } from '../hooks/useWorkerHudTelemetry.js';
-import {
-  computeFormationOffsets,
-  expandRosterToHulls,
-  type TeamFleetSpec,
-} from '../config/fleetComposer.js';
-import type { MatchModeId } from '../config/matchModes.js';
-import { SPAWN_CONFIG, clampToWorld } from '../game/config.js';
+import type { TeamFleetSpec } from '../config/fleetComposer.js';
 import { DEFAULT_GAME_SEED } from '../game/createGameState.js';
-import { destroyEntity } from '../game/entityLifecycle.js';
-import { resetExplosionOverflowWarning } from '../game/explosions.js';
-import { clearImpactVfxEvents } from '../game/impactEvents.js';
-import { buildAfterActionReport, clearMatchStats } from '../game/matchStats.js';
-import { resetMetrics } from '../game/metrics.js';
+import { launchCustomFleetBattle } from '../game/customFleetBattle.js';
+import { buildAfterActionReport } from '../game/matchStats.js';
 import { requestReset } from '../game/resetGame.js';
-import { SHIP_STATS, spawnShip } from '../game/ships.js';
 import { enqueuePostPhysicsMutation } from '../game/simulationQueue.js';
-import { clearMatchModeState, initMatchMode } from '../game/systems/matchModes.js';
-import { clearDatalinkState } from '../game/systems/sensorDepth.js';
+import { initMatchMode } from '../game/systems/matchModes.js';
 import { encodeMatchUrl, encodeRosterCompact } from '../utils/matchUrlCodec.js';
 
 const LazyAiDebugOverlay = lazy(() =>
@@ -280,94 +268,6 @@ export function Hud(): React.ReactElement {
       />
     </div>
   );
-}
-
-function launchCustomFleetBattle(
-  state: GameState,
-  blueSpec: TeamFleetSpec,
-  redSpec: TeamFleetSpec,
-  matchMode: MatchModeId,
-): void {
-  for (const entity of Array.from(state.world.entities)) {
-    destroyEntity(state, entity);
-  }
-  resetMetrics(state.ai.metrics);
-  state.rng.reset(DEFAULT_GAME_SEED);
-  state.ai.cursor = 0;
-  state.ai.accumulator = 0;
-  state.ai.tickIndex = 0;
-  state.ai.assignments.escorts.clear();
-  if (state.ai.interrupts) {
-    state.ai.interrupts.length = 0;
-  }
-  if (state.ai.interruptState) {
-    state.ai.interruptState.cooldownTick.clear();
-    state.ai.interruptState.damageThisTick.clear();
-    state.ai.interruptState.lastDamageTick = -1;
-    state.ai.interruptState.vipThreatAssignments.clear();
-  }
-  state.blackboard.nearestEnemy.clear();
-  state.blackboard.threatToVip.clear();
-  state.blackboard.teamPosture.blue = 'hold';
-  state.blackboard.teamPosture.red = 'hold';
-  state.blackboard.allyCentroid.blue.set(0, 0, 0);
-  state.blackboard.allyCentroid.red.set(0, 0, 0);
-  state.blackboard.focusFire.blue.clear();
-  state.blackboard.focusFire.red.clear();
-  state.blackboard.visibleEnemies?.blue.clear();
-  state.blackboard.visibleEnemies?.red.clear();
-  state.blackboard.lastKnownEnemyPosition?.blue.set(0, 0, 0);
-  state.blackboard.lastKnownEnemyPosition?.red.set(0, 0, 0);
-  if (state.match) {
-    state.match.phase = 'active';
-    state.match.winner = null;
-    state.match.endedAtTick = null;
-    state.match.hasCombatants = false;
-  }
-  state.nextEntityId = 1;
-  state.nextExplosionId = 1;
-  state.colliderLookup.clear();
-  state.shipById.clear();
-  state.turretsByShip?.clear();
-  state.progressionEvents.clear();
-  state.explosions.length = 0;
-  resetExplosionOverflowWarning(state);
-  clearImpactVfxEvents(state);
-  clearDatalinkState(state);
-  clearMatchStats(state);
-  clearMatchModeState(state);
-
-  const maxRange = Math.max(...Object.values(SHIP_STATS).map((stats) => stats.range));
-  const separation = Math.max(200, maxRange * SPAWN_CONFIG.initialSeparationFactor);
-  const halfSeparation = separation * 0.5;
-  const spacing = Math.max(120, separation * 0.25);
-  const blueAnchor = new Vector3(-halfSeparation, 0, 0);
-  const redAnchor = new Vector3(halfSeparation, 0, 0);
-
-  const spawnTeam = (
-    team: 'blue' | 'red',
-    spec: TeamFleetSpec,
-    anchor: Vector3,
-    opposingAnchor: Vector3,
-    teamSign: -1 | 1,
-  ): void => {
-    const hulls = expandRosterToHulls(spec.counts);
-    const offsets = computeFormationOffsets(hulls, spec.formation, spacing, teamSign);
-    for (let i = 0; i < hulls.length; i++) {
-      const hull = hulls[i]!;
-      const offset = offsets[i] ?? { x: 0, y: 0, z: 0 };
-      const position = new Vector3(anchor.x + offset.x, anchor.y + offset.y, anchor.z + offset.z);
-      clampToWorld(position);
-      const dx = opposingAnchor.x - position.x;
-      const dz = opposingAnchor.z - position.z;
-      const heading = dx * dx + dz * dz < 1e-8 ? 0 : Math.atan2(dx, dz);
-      spawnShip(state, { hull, team, position, heading });
-    }
-  };
-
-  spawnTeam('blue', blueSpec, blueAnchor, redAnchor, -1);
-  spawnTeam('red', redSpec, redAnchor, blueAnchor, 1);
-  initMatchMode(state, matchMode);
 }
 
 function summarize(ships: ShipEntity[]): [TeamSummary, TeamSummary] {

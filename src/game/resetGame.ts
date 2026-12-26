@@ -11,19 +11,19 @@ import { clearMatchStats } from './matchStats.js';
 import { clearMatchModeState } from './systems/matchModes.js';
 
 /**
- * Resets the game state completely.
- * Destroys all entities, clears metrics, resets AI state, and respawns initial fleets.
- * Reset semantics intentionally reseed RNG to the default game seed for deterministic fresh-match reproduction.
+ * Clears all simulation entities, AI/blackboard state, lookup maps, and ID counters
+ * without spawning any new fleets. Callers that spawn fleets afterward (such as
+ * `resetGame` or `launchCustomFleetBattle`) preserve entity lookups, turret
+ * ownership maps, and monotonic entity IDs.
  *
- * @param {GameState} state - The game state to reset.
+ * @param {GameState} state - The game state to clear.
  */
-export function resetGame(state: GameState): void {
+export function clearSimulationState(state: GameState): void {
   for (const entity of Array.from(state.world.entities)) {
     destroyEntity(state, entity);
   }
   resetMetrics(state.ai.metrics);
   state.rng.reset(DEFAULT_GAME_SEED);
-  spawnInitialFleets(state);
   state.ai.cursor = 0;
   state.ai.accumulator = 0;
   state.ai.tickIndex = 0;
@@ -69,6 +69,19 @@ export function resetGame(state: GameState): void {
   clearDatalinkState(state);
   clearMatchStats(state);
   clearMatchModeState(state);
+}
+
+/**
+ * Resets the game state completely.
+ * Destroys all entities, clears metrics, resets AI state and lookup maps, and
+ * then respawns initial fleets.
+ * Reset semantics intentionally reseed RNG to the default game seed for deterministic fresh-match reproduction.
+ *
+ * @param {GameState} state - The game state to reset.
+ */
+export function resetGame(state: GameState): void {
+  clearSimulationState(state);
+  spawnInitialFleets(state);
 }
 
 /**
