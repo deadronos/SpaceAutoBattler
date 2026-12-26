@@ -29,12 +29,12 @@ afterEach(() => {
 });
 
 describe('worker simulation feature flags', () => {
-  it('keeps the full main-thread renderer as the default when Worker is available', () => {
+  it('keeps main-thread simulation as the opt-out-free default without booting a shadow worker', () => {
     vi.stubGlobal('Worker', class FakeWorker {});
     setSearch('');
 
     expect(shouldForceMainThreadSimulation()).toBe(false);
-    expect(shouldEnableWorkerSimulation()).toBe(true);
+    expect(shouldEnableWorkerSimulation()).toBe(false);
     expect(shouldRenderWorkerShips()).toBe(false);
     expect(shouldRenderWorkerShipsOnly()).toBe(false);
   });
