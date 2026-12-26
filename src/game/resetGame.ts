@@ -24,7 +24,9 @@ export function clearSimulationState(state: GameState): void {
     destroyEntity(state, entity);
   }
   resetMetrics(state.ai.metrics);
-  state.rng.reset(DEFAULT_GAME_SEED);
+  const seed = state.matchSeed ?? DEFAULT_GAME_SEED;
+  state.matchSeed = seed;
+  state.rng.reset(seed);
   state.ai.cursor = 0;
   state.ai.accumulator = 0;
   state.ai.tickIndex = 0;

@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import type { GameState } from '../types/index.js';
+import type { TeamFleetSpec } from '../config/fleetComposer.js';
 import type { QualityPreset, QualityTier } from '../config/quality.js';
-import { readInitialSectorPreset, type SectorPresetId } from '../config/sectorPresets.js';
-import { DEFAULT_MATCH_MODE, type MatchModeId } from '../config/matchModes.js';
+import type { SectorPresetId } from '../config/sectorPresets.js';
+import type { MatchModeId } from '../config/matchModes.js';
+import { readStartupMatchConfig } from '../utils/matchUrlHydration.js';
 import { AI_CONFIG, setAiOverrideProvider } from '../game/config.js';
 import { ErrorCategory, reportRecoverableGameError } from '../game/errors.js';
 import { reportConfigError } from '../utils/errorReporting.js';
@@ -143,13 +145,19 @@ export type UiState = {
   autoCamEnabled: boolean;
   toggleAutoCam: () => void;
   setAutoCamEnabled: (v: boolean) => void;
-  // Pre-Match Fleet Composer modal & active match mode.
+  // Pre-Match Fleet Composer modal, active match mode, and hydrated shareable match params.
   fleetComposerOpen: boolean;
   toggleFleetComposer: () => void;
   setFleetComposerOpen: (v: boolean) => void;
   matchMode: MatchModeId;
   setMatchMode: (mode: MatchModeId) => void;
+  matchSeed: number;
+  setMatchSeed: (seed: number) => void;
+  activeCustomSpecs: { blue: TeamFleetSpec; red: TeamFleetSpec } | null;
+  setActiveCustomSpecs: (specs: { blue: TeamFleetSpec; red: TeamFleetSpec } | null) => void;
 };
+
+const initialStartupMatchConfig = readStartupMatchConfig();
 
 /**
  * Zustand store hook for accessing and modifying UI state.
@@ -279,7 +287,7 @@ export const useUiStore = create<UiState>((set) => ({
   tacticalOverlayEnabled: false,
   toggleTacticalOverlay: () => set((s) => ({ tacticalOverlayEnabled: !s.tacticalOverlayEnabled })),
   setTacticalOverlayEnabled: (v: boolean) => set({ tacticalOverlayEnabled: v }),
-  sectorPreset: readInitialSectorPreset(),
+  sectorPreset: initialStartupMatchConfig.sector,
   setSectorPreset: (v: SectorPresetId) => set({ sectorPreset: v }),
   audioEnabled: true,
   toggleAudioEnabled: () => set((s) => ({ audioEnabled: !s.audioEnabled })),
@@ -293,8 +301,13 @@ export const useUiStore = create<UiState>((set) => ({
   fleetComposerOpen: false,
   toggleFleetComposer: () => set((s) => ({ fleetComposerOpen: !s.fleetComposerOpen })),
   setFleetComposerOpen: (v: boolean) => set({ fleetComposerOpen: v }),
-  matchMode: DEFAULT_MATCH_MODE,
+  matchMode: initialStartupMatchConfig.mode,
   setMatchMode: (mode: MatchModeId) => set({ matchMode: mode }),
+  matchSeed: initialStartupMatchConfig.seed,
+  setMatchSeed: (seed: number) => set({ matchSeed: seed }),
+  activeCustomSpecs: initialStartupMatchConfig.customSpecs,
+  setActiveCustomSpecs: (specs: { blue: TeamFleetSpec; red: TeamFleetSpec } | null) =>
+    set({ activeCustomSpecs: specs }),
 }));
 
 // Register the live UI store as the AI-override provider. The closure reads

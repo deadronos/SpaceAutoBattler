@@ -9,12 +9,14 @@ import { createDefaultDoctrineState } from './aiDoctrine.js';
 import { createRenderOnlyPhysics } from './physics/index.js';
 import { ensureRapierInitialized } from './physics/rapierInit.js';
 import { createDefaultMatchState } from './matchState.js';
+import { DEFAULT_GAME_SEED } from '../config/match.js';
 
 interface CreateGameStateOptions {
   renderOnly?: boolean;
+  seed?: number;
 }
 
-export const DEFAULT_GAME_SEED = 1337;
+export { DEFAULT_GAME_SEED };
 
 /**
  * Initializes the game state, including physics (Rapier), ECS world, and AI state.
@@ -23,6 +25,10 @@ export const DEFAULT_GAME_SEED = 1337;
  */
 export async function createGameState(options: CreateGameStateOptions = {}): Promise<GameState> {
   const renderOnly = options.renderOnly === true;
+  const matchSeed =
+    typeof options.seed === 'number' && Number.isFinite(options.seed)
+      ? Math.trunc(options.seed) >>> 0
+      : DEFAULT_GAME_SEED;
   let physicsWorld: GameState['physicsWorld'];
   let eventQueue: GameState['eventQueue'];
   let rapierModule: GameState['rapier'];
@@ -57,7 +63,8 @@ export async function createGameState(options: CreateGameStateOptions = {}): Pro
       projectiles: world.with('projectile'),
       turrets: world.with('turret'),
     },
-    rng: new SeededRng(DEFAULT_GAME_SEED),
+    rng: new SeededRng(matchSeed),
+    matchSeed,
     paused: false,
     timeScale: 1,
     uiFlags: {

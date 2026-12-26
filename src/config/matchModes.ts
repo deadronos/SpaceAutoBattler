@@ -85,3 +85,24 @@ export const MATCH_MODE_LIST: readonly MatchModeConfig[] = Object.freeze([
   MATCH_MODE_CONFIGS['wave-survival'],
   MATCH_MODE_CONFIGS['control-zones'],
 ]);
+
+/** Type guard checking whether a value is a known `MatchModeId`. */
+export function isMatchModeId(value: unknown): value is MatchModeId {
+  return (
+    typeof value === 'string' && Object.prototype.hasOwnProperty.call(MATCH_MODE_CONFIGS, value)
+  );
+}
+
+/**
+ * Resolves a match mode id, falling back to `DEFAULT_MATCH_MODE` (`'annihilation'`)
+ * when omitted or unrecognized.
+ */
+export function resolveMatchMode(id?: string | null): MatchModeId {
+  if (typeof id === 'string') {
+    const normalized = id.trim().toLowerCase();
+    if (isMatchModeId(normalized)) {
+      return normalized;
+    }
+  }
+  return DEFAULT_MATCH_MODE;
+}

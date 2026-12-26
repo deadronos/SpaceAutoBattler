@@ -1,7 +1,6 @@
 import type { MainToWorkerMessage, WorkerToMainMessage } from './protocol.js';
 import { createGameState, spawnInitialFleets } from '../game/state.js';
 import { initMatchMode } from '../game/systems/matchModes.js';
-import { SeededRng } from '../utils/rng.js';
 import { SlotAllocator } from './slotAllocator.js';
 import { createSharedTransformPage, createTransformSoAViews } from './transformsLayout.js';
 import { createWorkerState } from './workerState.js';
@@ -101,9 +100,8 @@ workerScope.onmessage = (event: MessageEvent) => {
 
           ws.slots = new SlotAllocator(initLayout.capacity);
 
-          ws.state = await createGameState();
+          ws.state = await createGameState({ seed: message.seed });
           ws.rapierLoaded = true;
-          ws.state.rng = new SeededRng(message.seed);
           spawnInitialFleets(ws.state);
           if (ws.matchMode !== 'annihilation') {
             initMatchMode(ws.state, ws.matchMode);
