@@ -52,8 +52,8 @@
     },
     "overrides": {
       "three": "$three",
-      "vite": "npm:@voidzero-dev/vite-plus-core@~8.4.4000",
-      "@voidzero-dev/vite-plus-core": "~8.4.4000",
+      "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+      "@voidzero-dev/vite-plus-core": "8.4.4001",
       "brace-expansion": "^5.0.12",
       "minimatch@9>brace-expansion": "^2.0.2",
       "nanoid": "^3.3.18",
@@ -97,8 +97,8 @@
     "rollup": "^4.71.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@~8.4.4000",
-    "vite-plus": "1.11.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   },

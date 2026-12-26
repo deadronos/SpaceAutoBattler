@@ -382,6 +382,12 @@ const crossOriginHeaders = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
 };
 
+const babelPlugin = await babel({
+  include: babelInclude,
+  exclude: babelExclude,
+  plugins: [[reactCompiler, { compilationMode: 'annotation', sources: shouldApplyReactCompiler }]],
+});
+
 export default defineConfig({
   fmt: fmtConfig,
   lint: lintConfig,
@@ -392,13 +398,7 @@ export default defineConfig({
     createJsToTsResolvePlugin(),
     createGlslRawPlugin(),
     react(),
-    babel({
-      include: babelInclude,
-      exclude: babelExclude,
-      plugins: [
-        [reactCompiler, { compilationMode: 'annotation', sources: shouldApplyReactCompiler }],
-      ],
-    }),
+    babelPlugin,
     createPrecompressPlugin(),
   ],
   resolve: {
