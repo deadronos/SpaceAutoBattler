@@ -133,9 +133,9 @@ function createOutputConfig(isProd: boolean): UserConfig['build'] {
               includeDependenciesRecursively: false,
             },
             {
-              name: 'debug-tools',
-              test: /[/\\]node_modules[/\\](?:r3f-perf|stats-gl)[/\\]/,
-              priority: 25,
+              name: 'simulation',
+              test: /[/\\]src[/\\]game[/\\]/,
+              priority: 20,
               includeDependenciesRecursively: false,
             },
             {

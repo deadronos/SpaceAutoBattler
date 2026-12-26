@@ -3,11 +3,8 @@ import type { MatchState, ShipEntity } from '../types/index.js';
 import { useOptionalGameState, useOptionalSimulationBridge } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
-import { AfterActionReportModal } from './AfterActionReportModal.js';
-import { FleetComposerPanel } from './FleetComposerPanel.js';
 import { HudHealthLayer } from './HudHealthLayer.js';
 import { MatchObjectiveBanner } from './MatchObjectiveBanner.js';
-import { ProgressionPanel } from './ProgressionPanel.js';
 import { useUiStore } from '../app/uiStore.js';
 import { SettingsDrawer, DebugDrawer } from './HudToggleDrawer.js';
 import { formatPercentRounded } from '../utils/format.js';
@@ -33,6 +30,15 @@ const LazyAiDebugOverlay = lazy(() =>
 );
 const LazyExplosionDebugOverlay = lazy(() =>
   import('./ExplosionDebugOverlay.js').then((m) => ({ default: m.ExplosionDebugOverlay })),
+);
+const LazyFleetComposerPanel = lazy(() =>
+  import('./FleetComposerPanel.js').then((m) => ({ default: m.FleetComposerPanel })),
+);
+const LazyAfterActionReportModal = lazy(() =>
+  import('./AfterActionReportModal.js').then((m) => ({ default: m.AfterActionReportModal })),
+);
+const LazyProgressionPanel = lazy(() =>
+  import('./ProgressionPanel.js').then((m) => ({ default: m.ProgressionPanel })),
 );
 
 interface TeamSummary {
@@ -85,6 +91,7 @@ export function Hud(): React.ReactElement {
   const hudHealthBarsEnabled = useUiStore((s) => s.hudHealthBarsEnabled);
   const aiDebugEnabled = useUiStore((s) => Boolean(s.aiDebugEnabled));
   const explosionDebugEnabled = useUiStore((s) => Boolean(s.explosionDebugEnabled));
+  const progressionPanelEnabled = useUiStore((s) => Boolean(s.progressionPanelEnabled));
   const selectedShipId = useUiStore((s) => s.selectedShipId);
   const cameraFollowEnabled = useUiStore((s) => s.cameraFollowEnabled);
   const paused = useUiStore((s) => s.paused);
@@ -218,7 +225,11 @@ export function Hud(): React.ReactElement {
           <LazyExplosionDebugOverlay />
         </Suspense>
       ) : null}
-      <ProgressionPanel />
+      {progressionPanelEnabled ? (
+        <Suspense fallback={null}>
+          <LazyProgressionPanel />
+        </Suspense>
+      ) : null}
       <div className="hud-panel">
         <div className="hud-panel__header">
           <div>
@@ -275,20 +286,28 @@ export function Hud(): React.ReactElement {
         ) : null}
       </div>
       {showDevErrors ? <ErrorCountsPanel /> : null}
-      <FleetComposerPanel
-        open={fleetComposerOpen}
-        initialBlue={lastCustomSpecs?.blue}
-        initialRed={lastCustomSpecs?.red}
-        onClose={handleCloseFleetComposer}
-        onLaunch={handleLaunchCustomBattle}
-      />
-      <AfterActionReportModal
-        open={aarOpen}
-        report={aarReport}
-        shareUrl={shareUrl}
-        onClose={handleCloseAar}
-        onRematch={handleRematch}
-      />
+      {fleetComposerOpen ? (
+        <Suspense fallback={null}>
+          <LazyFleetComposerPanel
+            open={fleetComposerOpen}
+            initialBlue={lastCustomSpecs?.blue}
+            initialRed={lastCustomSpecs?.red}
+            onClose={handleCloseFleetComposer}
+            onLaunch={handleLaunchCustomBattle}
+          />
+        </Suspense>
+      ) : null}
+      {aarOpen ? (
+        <Suspense fallback={null}>
+          <LazyAfterActionReportModal
+            open={aarOpen}
+            report={aarReport}
+            shareUrl={shareUrl}
+            onClose={handleCloseAar}
+            onRematch={handleRematch}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }
