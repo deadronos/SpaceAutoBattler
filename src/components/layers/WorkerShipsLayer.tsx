@@ -1,38 +1,91 @@
 import { useFrame } from '@react-three/fiber';
-import React, { useEffect, useMemo, useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import {
-  Color,
-  ConeGeometry,
-  Float32BufferAttribute,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Matrix4,
-  MeshBasicMaterial,
-  Quaternion,
-  Vector3,
-} from 'three';
+import type { Group } from 'three';
 import { useOptionalSimulationBridge } from '../../app/context.js';
+import type { WorkerShipMeta } from '../../game/SimulationBridge.js';
 import { DEFAULT_TRANSFORM_CAPACITY } from '../../worker/transformsLayout.js';
+import { useShipModel } from '../ship/ShipModel.js';
 
-const WORKER_SHIP_VISUAL_SCALE_MULTIPLIER = 12;
-const WORKER_SHIP_MIN_VISUAL_SCALE = 8;
-
-export function getWorkerShipVisualScale(transformScale: number): number {
-  const safeScale = Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 0;
-  return Math.max(safeScale * WORKER_SHIP_VISUAL_SCALE_MULTIPLIER, WORKER_SHIP_MIN_VISUAL_SCALE);
+export interface WorkerShipRosterEntry extends WorkerShipMeta {
+  id: number;
+  slot: number;
 }
 
-export function createWorkerShipGeometry(): ConeGeometry {
-  const geometry = new ConeGeometry(0.6, 1.6, 6);
-  const position = geometry.getAttribute('position');
-  if (!position) {
-    geometry.dispose();
-    throw new Error('Worker ship geometry is missing position data.');
+export function getWorkerModelScale(transformScale: number): number {
+  const safeScale = Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 1;
+  return safeScale * safeScale;
+}
+
+export function buildWorkerShipRoster(
+  slots: ReadonlyMap<number, number>,
+  meta: ReadonlyMap<number, WorkerShipMeta>,
+  capacity: number,
+): WorkerShipRosterEntry[] {
+  const roster: WorkerShipRosterEntry[] = [];
+
+  for (const [id, slot] of slots) {
+    const shipMeta = meta.get(id);
+    if (!shipMeta) continue;
+
+    roster.push({ id, slot, ...shipMeta });
+    if (roster.length >= capacity) break;
   }
-  const color = new Float32Array(position.count * 3).fill(1);
-  geometry.setAttribute('color', new Float32BufferAttribute(color, 3));
-  return geometry;
+
+  roster.sort((a, b) => a.id - b.id);
+  return roster;
+}
+
+function rosterSignature(roster: readonly WorkerShipRosterEntry[]): string {
+  let signature = '';
+  for (const entry of roster) {
+    signature += `${entry.id}:${entry.slot}:${entry.hull}:${entry.team}|`;
+  }
+  return signature;
+}
+
+interface WorkerShipModelProps {
+  entry: WorkerShipRosterEntry;
+}
+
+function WorkerShipModel({ entry }: WorkerShipModelProps): ReactElement {
+  const bridge = useOptionalSimulationBridge();
+  const groupRef = useRef<Group>(null);
+  const { scene } = useShipModel(entry.hull);
+
+  useFrame(() => {
+    const group = groupRef.current;
+    if (!group || !bridge) return;
+
+    const views = bridge.getLatestViews();
+    const slot = bridge.getShipSlots().get(entry.id);
+    if (!views || slot === undefined) {
+      group.visible = false;
+      return;
+    }
+
+    const positionOffset = slot * 3;
+    const rotationOffset = slot * 4;
+    group.position.set(
+      views.positions[positionOffset] ?? 0,
+      views.positions[positionOffset + 1] ?? 0,
+      views.positions[positionOffset + 2] ?? 0,
+    );
+    group.quaternion.set(
+      views.rotations[rotationOffset] ?? 0,
+      views.rotations[rotationOffset + 1] ?? 0,
+      views.rotations[rotationOffset + 2] ?? 0,
+      views.rotations[rotationOffset + 3] ?? 1,
+    );
+    group.scale.setScalar(getWorkerModelScale(views.scales[slot] ?? 1));
+    group.visible = true;
+  });
+
+  return (
+    <group ref={groupRef} visible={false} dispose={null}>
+      {scene ? <primitive object={scene} dispose={null} /> : null}
+    </group>
+  );
 }
 
 export function WorkerShipsLayer({
@@ -41,126 +94,25 @@ export function WorkerShipsLayer({
   capacity?: number;
 }): ReactElement {
   const bridge = useOptionalSimulationBridge();
-  const meshRef = useRef<InstancedMesh>(null);
-  const renderedSnapshot = useRef<{
-    mesh: InstancedMesh;
-    bridge: typeof bridge;
-    tick: number;
-  } | null>(null);
-
-  const geometry = useMemo(() => createWorkerShipGeometry(), []);
-  const material = useMemo(
-    () =>
-      new MeshBasicMaterial({
-        vertexColors: true,
-        toneMapped: false,
-      }),
-    [],
-  );
-
-  const temp = useMemo(
-    () => ({
-      matrix: new Matrix4(),
-      pos: new Vector3(),
-      quat: new Quaternion(),
-      scale: new Vector3(),
-      color: new Color('#6fc3ff'),
-    }),
-    [],
-  );
-
-  useEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-
-    // Ensure a stable instanceColor buffer so per-instance colors work.
-    if (!mesh.instanceColor) {
-      mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    }
-
-    return () => {
-      if (mesh.instanceColor) {
-        mesh.instanceColor = null;
-      }
-    };
-  }, [capacity]);
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useEffect(() => () => material.dispose(), [material]);
+  const [roster, setRoster] = useState<readonly WorkerShipRosterEntry[]>([]);
+  const rosterSignatureRef = useRef('');
 
   useFrame(() => {
-    const mesh = meshRef.current;
-    if (!mesh || !bridge) return;
+    if (!bridge) return;
 
-    const tick = bridge.getLatestTick();
-    const rendered = renderedSnapshot.current;
-    if (
-      tick === null ||
-      (rendered?.mesh === mesh && rendered.bridge === bridge && rendered.tick === tick)
-    ) {
-      return;
-    }
-    renderedSnapshot.current = { mesh, bridge, tick };
+    const nextRoster = buildWorkerShipRoster(bridge.getShipSlots(), bridge.getShipMeta(), capacity);
+    const nextSignature = rosterSignature(nextRoster);
+    if (nextSignature === rosterSignatureRef.current) return;
 
-    const views = bridge.getLatestViews();
-    const slots = bridge.getShipSlots();
-    const meta = bridge.getShipMeta();
-
-    if (!views || slots.size === 0) {
-      mesh.visible = false;
-      mesh.count = 0;
-      return;
-    }
-
-    let index = 0;
-
-    for (const [id, slot] of slots) {
-      if (index >= capacity) break;
-
-      const pBase = slot * 3;
-      temp.pos.set(
-        views.positions[pBase + 0] ?? 0,
-        views.positions[pBase + 1] ?? 0,
-        views.positions[pBase + 2] ?? 0,
-      );
-
-      const rBase = slot * 4;
-      temp.quat.set(
-        views.rotations[rBase + 0] ?? 0,
-        views.rotations[rBase + 1] ?? 0,
-        views.rotations[rBase + 2] ?? 0,
-        views.rotations[rBase + 3] ?? 1,
-      );
-
-      const baseScale = getWorkerShipVisualScale(views.scales[slot] ?? 1);
-      temp.scale.setScalar(baseScale);
-
-      temp.matrix.compose(temp.pos, temp.quat, temp.scale);
-      mesh.setMatrixAt(index, temp.matrix);
-
-      const team = meta.get(id)?.team ?? 'blue';
-      temp.color.set(team === 'red' ? '#ff5a5a' : '#6fc3ff');
-      mesh.setColorAt(index, temp.color);
-
-      index += 1;
-    }
-
-    mesh.visible = index > 0;
-    mesh.count = index;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) {
-      mesh.instanceColor.needsUpdate = true;
-    }
+    rosterSignatureRef.current = nextSignature;
+    setRoster(nextRoster);
   });
 
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[geometry, material, capacity]}
-      matrixAutoUpdate={false}
-      frustumCulled={false}
-      visible={false}
-      renderOrder={5}
-    />
+    <>
+      {roster.map((entry) => (
+        <WorkerShipModel key={entry.id} entry={entry} />
+      ))}
+    </>
   );
 }

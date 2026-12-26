@@ -18,7 +18,7 @@ import {
 } from '../worker/transformsLayout.js';
 import { reportLifecycleError } from '../utils/errorReporting.js';
 import { sampleShipMotion } from './workerSnapshotSampler.js';
-import type { MatchState, ShipCounts } from '../types/index.js';
+import type { MatchState, ShipCounts, ShipHull } from '../types/index.js';
 
 export {
   shouldDebugWorkerSimulation,
@@ -51,6 +51,11 @@ export interface WorkerShipHealth {
   maxShield: number;
   hpRatio: number;
   shieldRatio: number;
+}
+
+export interface WorkerShipMeta {
+  team: 'blue' | 'red';
+  hull: ShipHull;
 }
 
 const MAX_QUEUED_COMBAT_EVENTS = 256;
@@ -123,7 +128,7 @@ export class SimulationBridge {
   private readonly combatEventListeners = new Set<() => void>();
   private lastError: { message: string; stack?: string } | null = null;
   private slotByShipId = new Map<number, number>();
-  private metaByShipId = new Map<number, { team: 'blue' | 'red' }>();
+  private metaByShipId = new Map<number, WorkerShipMeta>();
 
   constructor(options: {
     seed: number;
@@ -221,7 +226,7 @@ export class SimulationBridge {
         for (const created of message.created) {
           if (created.kind !== 'ship') continue;
           this.slotByShipId.set(created.id, created.slot);
-          this.metaByShipId.set(created.id, { team: created.team });
+          this.metaByShipId.set(created.id, { team: created.team, hull: created.hull });
         }
 
         for (const destroyedId of message.destroyed) {
@@ -457,7 +462,7 @@ export class SimulationBridge {
     return this.slotByShipId;
   }
 
-  getShipMeta(): ReadonlyMap<number, { team: 'blue' | 'red' }> {
+  getShipMeta(): ReadonlyMap<number, WorkerShipMeta> {
     return this.metaByShipId;
   }
 

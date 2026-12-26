@@ -26,11 +26,12 @@
 
 - By default, Rapier3D runs on the main thread and is stepped from React Three Fiber’s `useFrame`.
 - **Worker simulation mode** offloads Rapier + ECS stepping to a Web Worker (`src/worker/simulation.worker.ts`, `src/game/SimulationBridge.ts`), controlled by query flags in `src/game/simulationFeatureFlags.ts`:
-  - `?sim_worker` — Enables worker simulation alongside main-thread rendering.
+  - Default — Runs worker simulation as a shadow alongside the full main-thread GLTF renderer, shields, turrets, projectiles, and visual effects.
+  - `?sim_worker` — Explicitly selects worker shadow simulation alongside main-thread rendering.
   - `?sim_worker_render` — Enables worker simulation and worker-driven ship rendering.
-  - `?sim_worker_render_only` — Renders worker ships only (disables local simulation).
+  - `?sim_worker_render_only` — Renders worker ships only (disables local simulation). The worker ship layer mounts cached GLTF hull models and updates their transforms from snapshot views; it does not use placeholder geometry.
   - `?sim_worker_debug` — Enables worker debug logging.
-  - In shared mode, the worker publishes one of two transform pages with an atomic ownership flag. The bridge holds that page until the next snapshot arrives, and the worker skips publication when both pages are held. In transfer mode, staging buffers carry only updated occupied slots and are recycled when replaced. The worker ship layer updates matrices once per snapshot tick and defaults to the bridge capacity of 4096.
+  - In shared mode, the worker publishes one of two transform pages with an atomic ownership flag. The bridge holds that page until the next snapshot arrives, and the worker skips publication when both pages are held. In transfer mode, staging buffers carry only updated occupied slots and are recycled when replaced. Worker-driven GLTF model groups read those views each render frame, while roster updates occur only when ship ids, slots, teams, or hulls change.
   - Every snapshot also carries the worker's match lifecycle (`phase`, `winner`, `endedAtTick`, `hasCombatants`) and ship created/destroyed diffs. `SimulationBridge` keeps the latest match copy plus per-team ship counts derived from the tracked ships, notifies subscribers only when values change, and `useWorkerMatch` / `useWorkerShipCounts` expose them through `useSyncExternalStore` so the HUD can render results and fleet strength while the main thread owns a render-only state.
 - Keep simulation state and rendering decoupled via ECS (Miniplex) and `GameState`.
 - Shield bubbles stay mounted and update visibility, opacity, ripple uniforms, and hull tint directly from simulation data. Ripple uniforms are repacked when the queue or shader material changes.
