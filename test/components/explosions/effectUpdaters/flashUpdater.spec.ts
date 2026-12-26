@@ -13,7 +13,6 @@ import { updateFlash } from '../../../../src/components/explosions/effectUpdater
 import { createInstancedLayerManager } from '../../../../src/components/layers/instancedLayer.js';
 import type { EffectUpdateContext } from '../../../../src/components/explosions/effectUpdaters/types.js';
 import type { ExplosionEvent } from '../../../../src/types/index.js';
-import { SeededRng } from '../../../../src/utils/rng.js';
 import { getDerived } from '../../../../src/components/explosions/derived.js';
 
 describe('flashUpdater', () => {

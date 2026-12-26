@@ -39,7 +39,7 @@ describe('StarsField distribution and rendering', () => {
     const positions = generateStarPositions();
     let positiveY = 0;
     let negativeY = 0;
-    const octantCounts = new Array<number>(8).fill(0);
+    const octantCounts = Array.from<number>({ length: 8 }).fill(0);
 
     for (let i = 0; i < STAR_FIELD_COUNT; i += 1) {
       const x = positions[i * 3]!;

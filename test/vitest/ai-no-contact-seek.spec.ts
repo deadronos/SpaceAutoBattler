@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { resolveBehaviorProfile } from '../../src/game/aiProfiles.js';
 import { ensureSensorState } from '../../src/game/systems/sensors.js';
 import { __aiTestHooks } from '../support/aiTestHooks.js';
-import type { GameState, ShipEntity } from '../../src/types/index.js';
+import type { GameState } from '../../src/types/index.js';
 import { createTestAIState, createTestGameState, createTestShip } from './helpers/fixtures.js';
 
 const {

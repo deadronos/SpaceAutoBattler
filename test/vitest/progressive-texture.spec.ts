@@ -1,5 +1,6 @@
+// @vitest-environment happy-dom
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vite-plus/test';
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { useProgressiveTexture } from '../../src/hooks/useProgressiveTexture.js';
 import * as THREE from 'three';
 

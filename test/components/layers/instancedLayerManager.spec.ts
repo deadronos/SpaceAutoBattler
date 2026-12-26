@@ -1,10 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vite-plus/test';
+import { describe, it, expect } from 'vite-plus/test';
 import {
   BufferGeometry,
   InstancedMesh,
   MeshBasicMaterial,
   Matrix4,
-  Color,
   SphereGeometry,
   Vector3,
 } from 'three';

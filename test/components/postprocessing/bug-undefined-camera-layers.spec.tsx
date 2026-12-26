@@ -52,7 +52,7 @@ const bloomEffect = {
 const fxaaEffect = { id: 'fxaa' };
 const effectPassStub = { id: 'effectPass' };
 
-const createComposerMock = vi.fn(() => ({
+const createComposerMock = vi.fn((..._args: unknown[]) => ({
   composer: {
     render: composerRender,
     dispose: composerDispose,
@@ -69,7 +69,7 @@ const createComposerMock = vi.fn(() => ({
   restoreRendererState,
 }));
 
-const buildEffectsMock = vi.fn(() => ({
+const buildEffectsMock = vi.fn((..._args: unknown[]) => ({
   effectPass: effectPassStub,
   bloomEffects: [bloomEffect],
   fxaa: fxaaEffect,

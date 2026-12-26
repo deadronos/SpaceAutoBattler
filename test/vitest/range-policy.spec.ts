@@ -22,7 +22,8 @@ describe('rangePolicy', () => {
     const traitSeed = 12345;
 
     const expectedPrimary = (() => {
-      const seed = Math.abs((traitSeed ^ (0 * 7919)) >>> 0) || 1;
+      const slotOffset = 0;
+      const seed = Math.abs((traitSeed ^ (slotOffset * 7919)) >>> 0) || 1;
       const rng = new SeededRng(seed);
       const variance = 0.05;
       const modifier = 1 + (rng.next() * 2 - 1) * variance;

@@ -4,6 +4,7 @@ import { writeCommand } from '../src/game/systems/decision/command-writer.js';
 import { useUiStore } from '../src/app/uiStore.js';
 import { createDefaultMetrics } from '../src/game/metrics.js';
 import { getEffectiveAIConfig } from '../src/game/config.js';
+import type { AIState, GameState, ShipEntity } from '../src/types/index.js';
 
 function createState() {
   return {
@@ -59,7 +60,7 @@ function createState() {
   };
 }
 
-function createShip(id, profileId = 'brawler') {
+function createShip(id: number, profileId = 'brawler') {
   const heading = new Vector3(0, 0, 1);
   const ai = {
     profileId,
@@ -99,7 +100,7 @@ function createShip(id, profileId = 'brawler') {
   return ship;
 }
 
-function meanHeadingDelta(headings) {
+function meanHeadingDelta(headings: Vector3[]) {
   if (headings.length < 2) return 0;
   let sum = 0;
   for (let i = 1; i < headings.length; i++) {
@@ -111,7 +112,7 @@ function meanHeadingDelta(headings) {
   return sum / (headings.length - 1);
 }
 
-(async function main() {
+void (async function main() {
   const state = createState();
   const ship = createShip(1, 'brawler');
   const profile = resolveBehaviorProfile('brawler');
@@ -129,18 +130,34 @@ function meanHeadingDelta(headings) {
     'after set off, effective smoothingEnabled=',
     getEffectiveAIConfig().smoothingEnabled,
   );
-  const headingsOff = [];
+  const headingsOff: Vector3[] = [];
   for (let t = 0; t < 8; t++) {
     state.ai.tickIndex = t;
-    writeCommand(state, ship, ship.ai, profile, target, null, null);
+    writeCommand(
+      state as unknown as GameState,
+      ship as unknown as ShipEntity,
+      ship.ai as unknown as AIState,
+      profile,
+      target as unknown as ShipEntity,
+      null,
+      null,
+    );
     headingsOff.push(ship.ai.command.heading.clone());
   }
   store.setAiSmoothingEnabled?.(true);
   console.log('after set on, effective smoothingEnabled=', getEffectiveAIConfig().smoothingEnabled);
-  const headingsOn = [];
+  const headingsOn: Vector3[] = [];
   for (let t = 10; t < 18; t++) {
     state.ai.tickIndex = t;
-    writeCommand(state, ship, ship.ai, profile, target, null, null);
+    writeCommand(
+      state as unknown as GameState,
+      ship as unknown as ShipEntity,
+      ship.ai as unknown as AIState,
+      profile,
+      target as unknown as ShipEntity,
+      null,
+      null,
+    );
     headingsOn.push(ship.ai.command.heading.clone());
   }
   store.setAiSmoothingEnabled?.(original ?? null);

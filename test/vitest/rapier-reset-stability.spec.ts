@@ -81,7 +81,7 @@ describe('Rapier Reset Stability', () => {
 
   it('uses modern EventQueue initialization', () => {
     expect(state.eventQueue).toBeDefined();
-    expect(state.eventQueue.free).toBeTypeOf('function');
+    expect(typeof state.eventQueue.free).toBe('function');
   });
 
   it('resetGame clears interrupt state and reseeds RNG for deterministic fresh matches', () => {

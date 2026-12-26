@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   recordRapierStepPanic,

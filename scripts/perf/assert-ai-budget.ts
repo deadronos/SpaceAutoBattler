@@ -72,7 +72,7 @@ function createShip(id: number, team: 'blue' | 'red', position: Vector3): ShipEn
       profileId: team === 'blue' ? 'brawler' : 'escort',
       traitSeed: id * 97,
     }),
-  } as ShipEntity;
+  } as unknown as ShipEntity;
 }
 
 function createState(): GameState {

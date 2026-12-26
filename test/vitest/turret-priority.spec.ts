@@ -226,7 +226,7 @@ describe('Turret Prioritization Bug', () => {
     const redFighter = createShip(state, 2, 'red', 'fighter', new Vector3(200, 0, 0));
 
     // Red Frigate at distance 195 (closer than fighter)
-    const redFrigate = createShip(state, 3, 'red', 'frigate', new Vector3(195, 0, 0));
+    createShip(state, 3, 'red', 'frigate', new Vector3(195, 0, 0));
 
     // Run turrets update
     updateTurrets(state, 0.016);
@@ -262,7 +262,7 @@ describe('Turret Prioritization Bug', () => {
     const redFighter = createShip(state, 2, 'red', 'fighter', new Vector3(900, 0, 0));
 
     // Red Frigate at distance 100 (very close)
-    const redFrigate = createShip(state, 3, 'red', 'frigate', new Vector3(100, 0, 0));
+    createShip(state, 3, 'red', 'frigate', new Vector3(100, 0, 0));
 
     // Run turrets update
     updateTurrets(state, 0.016);

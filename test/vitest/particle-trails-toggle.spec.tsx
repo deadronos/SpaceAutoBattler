@@ -109,7 +109,7 @@ describe('ParticleTrails conditional enabled toggle', () => {
     rerender(<ParticleTrails ships={ships} resources={resources} />);
     expect(container.querySelector('mesh')).not.toBeNull();
 
-    const hookErrors = consoleErrorSpy.mock.calls.filter((call) =>
+    const hookErrors = consoleErrorSpy.mock.calls.filter((call: unknown[]) =>
       String(call[0]).toLowerCase().includes('hook'),
     );
     expect(hookErrors).toHaveLength(0);
@@ -130,7 +130,7 @@ describe('ParticleTrails conditional enabled toggle', () => {
     rerender(<ParticleTrails ships={ships} />);
     expect(container.querySelector('mesh')).toBeNull();
 
-    const hookErrors = consoleErrorSpy.mock.calls.filter((call) =>
+    const hookErrors = consoleErrorSpy.mock.calls.filter((call: unknown[]) =>
       String(call[0]).toLowerCase().includes('hook'),
     );
     expect(hookErrors).toHaveLength(0);

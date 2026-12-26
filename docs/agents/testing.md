@@ -9,6 +9,7 @@
 Notes:
 
 - Keep tests deterministic (seeded RNG where relevant).
+- Vitest runs two projects configured in `vite.config.ts`: `node` (`test/**/*.{spec,test}.ts`, Node environment) and `dom` (`test/**/*.{spec,test}.tsx`, `happy-dom`). Any `.spec.ts` file that accesses DOM globals (`window`, `document`, `DOMRect`, Testing Library) must include `// @vitest-environment happy-dom` on line 1.
 - Prefer lightweight mocks using Vitest’s built-in mocking (`vi.spyOn`, `vi.fn`) and Testing Library rather than deep module-mocking trees.
 
 ## E2E & Smoke Tests

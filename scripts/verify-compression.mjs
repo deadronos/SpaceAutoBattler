@@ -31,7 +31,7 @@ function getDefaultUrl() {
         return `https://${owner}.github.io/${repo}/`;
       }
     }
-  } catch (error) {
+  } catch {
     // Fallback if package.json can't be read or parsed
   }
 
@@ -114,4 +114,4 @@ async function main() {
   }
 }
 
-main();
+void main();

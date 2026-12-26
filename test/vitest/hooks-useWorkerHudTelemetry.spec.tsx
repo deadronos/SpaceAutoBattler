@@ -34,7 +34,7 @@ class FakeBridge {
 
   publish(next: WorkerHudTelemetry): void {
     this.telemetry = next;
-    for (const listener of [...this.listeners]) listener();
+    for (const listener of Array.from(this.listeners)) listener();
   }
 }
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync, spawn } from 'child_process';
 import glob from 'glob';
-import path from 'path';
 import { chromium } from 'playwright';
 
 // Candidate globs to test (files under renderer and ship components)
@@ -62,13 +61,13 @@ async function testFile(file) {
   // Kill server
   try {
     server.kill();
-  } catch (e) {
+  } catch {
     /* ignore */
   }
   return found;
 }
 
-(async () => {
+void (async () => {
   for (const f of candidates) {
     const rel = f; // already relative
     const ok = await testFile(rel);

@@ -31,7 +31,7 @@ try {
     '<script type="module" src="./ship-renderer.js"></script>',
     `<script type="module">${jsModule}</script>`,
   );
-} catch (e) {
+} catch {
   // ignore
 }
 inlinedHtml = null; // Force local hosted page for sandboxed offline support
@@ -408,10 +408,7 @@ test.describe('Shield visual baseline (postprocessing on/off)', () => {
       expect(readyOn.error).toBeUndefined();
       expect(readyOn.frameRendered).toBeGreaterThanOrEqual(0);
       const canvasOn = page.locator('#canvas');
-      const { buf: imgBufferOn, analysis: actualAnalysisOn } = await captureCanvasWithRetries(
-        page,
-        canvasOn,
-      );
+      const { buf: imgBufferOn } = await captureCanvasWithRetries(page, canvasOn);
       const projectNameOn =
         testInfo.project && testInfo.project.name
           ? String(testInfo.project.name).replace(/\s+/g, '-')

@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, it, expect } from 'vite-plus/test';
 import { render } from '@testing-library/react';
 import React from 'react';
@@ -15,7 +16,7 @@ function TestConsumer() {
     try {
       ctx.register(o1, { group: 'star', active: true });
       ctx.register(o2, { group: 'shields', active: true });
-    } catch (e) {
+    } catch {
       // swallow for test
     }
   }, [ctx]);

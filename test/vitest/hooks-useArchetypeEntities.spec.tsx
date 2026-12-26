@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { renderHook, act } from '@testing-library/react';
 import { useArchetypeEntities } from '../../src/hooks/useArchetypeEntities.js';
+import type { GameEntity } from '../../src/types/index.js';
+
+const stubEntity = (id: number): GameEntity => ({ id }) as unknown as GameEntity;
 
 class MockEvent {
-  listeners = new Set();
-  unsubscribeCallbacks = [];
+  listeners = new Set<() => void>();
+  unsubscribeCallbacks: Array<() => void> = [];
 
-  subscribe = vi.fn((listener) => {
+  subscribe = vi.fn((listener: () => void) => {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
@@ -23,31 +26,31 @@ class MockEvent {
 
 // Mock an archetype that follows the Miniplex pattern. `entities` is exposed
 // through a getter so tests can count how many snapshot reads the hook makes.
-class MockArchetype {
-  _entities = [];
+class MockArchetype<T = GameEntity> {
+  _entities: T[] = [];
   entitiesReadCount = 0;
   onEntityAdded = new MockEvent();
   onEntityRemoved = new MockEvent();
 
-  constructor(initialEntities = []) {
+  constructor(initialEntities: T[] = []) {
     this._entities = [...initialEntities];
   }
 
-  get entities() {
+  get entities(): T[] {
     this.entitiesReadCount += 1;
     return this._entities;
   }
 
-  set entities(next) {
+  set entities(next: T[]) {
     this._entities = next;
   }
 
-  addEntity(entity) {
+  addEntity(entity: T) {
     this._entities.push(entity);
     this.onEntityAdded.emit();
   }
 
-  removeEntity(entity) {
+  removeEntity(entity: T) {
     const index = this._entities.indexOf(entity);
     if (index > -1) {
       this._entities.splice(index, 1);
@@ -68,8 +71,8 @@ describe('useArchetypeEntities', () => {
   });
 
   it('returns initial entities from archetype', () => {
-    const entity1 = { id: 1 };
-    const entity2 = { id: 2 };
+    const entity1 = stubEntity(1);
+    const entity2 = stubEntity(2);
     const archetype = new MockArchetype([entity1, entity2]);
 
     const { result } = renderHook(() => useArchetypeEntities(archetype));
@@ -78,7 +81,7 @@ describe('useArchetypeEntities', () => {
   });
 
   it('subscribes to archetype entity changes', () => {
-    const archetype = new MockArchetype([]);
+    const archetype = new MockArchetype<GameEntity>([]);
 
     renderHook(() => useArchetypeEntities(archetype));
 
@@ -87,8 +90,8 @@ describe('useArchetypeEntities', () => {
   });
 
   it('updates entities when archetype changes', () => {
-    const entity1 = { id: 1 };
-    const entity2 = { id: 2 };
+    const entity1 = stubEntity(1);
+    const entity2 = stubEntity(2);
     const archetype1 = new MockArchetype([entity1]);
     const archetype2 = new MockArchetype([entity2]);
 
@@ -105,12 +108,15 @@ describe('useArchetypeEntities', () => {
   });
 
   it('clears entities when archetype becomes null', () => {
-    const entity1 = { id: 1 };
+    const entity1 = stubEntity(1);
     const archetype = new MockArchetype([entity1]);
 
-    const { result, rerender } = renderHook(({ archetype }) => useArchetypeEntities(archetype), {
-      initialProps: { archetype },
-    });
+    const { result, rerender } = renderHook(
+      ({ archetype }: { archetype: MockArchetype | null }) => useArchetypeEntities(archetype),
+      {
+        initialProps: { archetype: archetype as MockArchetype | null },
+      },
+    );
 
     expect(result.current).toEqual([entity1]);
 
@@ -121,8 +127,8 @@ describe('useArchetypeEntities', () => {
   });
 
   it('unsubscribes from old archetype when changing', () => {
-    const archetype1 = new MockArchetype([]);
-    const archetype2 = new MockArchetype([]);
+    const archetype1 = new MockArchetype<GameEntity>([]);
+    const archetype2 = new MockArchetype<GameEntity>([]);
 
     const { rerender } = renderHook(({ archetype }) => useArchetypeEntities(archetype), {
       initialProps: { archetype: archetype1 },
@@ -137,13 +143,13 @@ describe('useArchetypeEntities', () => {
 
   it('updates when entities are added to archetype', () => {
     vi.useFakeTimers();
-    const archetype = new MockArchetype([]);
+    const archetype = new MockArchetype<GameEntity>([]);
 
     const { result } = renderHook(() => useArchetypeEntities(archetype));
 
     expect(result.current).toEqual([]);
 
-    const newEntity = { id: 1 };
+    const newEntity = stubEntity(1);
 
     act(() => {
       // Simulate the archetype change by directly calling the listener
@@ -161,8 +167,8 @@ describe('useArchetypeEntities', () => {
 
   it('updates when entities are removed from archetype', () => {
     vi.useFakeTimers();
-    const entity1 = { id: 1 };
-    const entity2 = { id: 2 };
+    const entity1 = stubEntity(1);
+    const entity2 = stubEntity(2);
     const archetype = new MockArchetype([entity1, entity2]);
 
     const { result } = renderHook(() => useArchetypeEntities(archetype));
@@ -184,9 +190,9 @@ describe('useArchetypeEntities', () => {
 
   it('coalesces a burst of entity events into one snapshot per frame', () => {
     vi.useFakeTimers();
-    const entity1 = { id: 1 };
-    const entity2 = { id: 2 };
-    const archetype = new MockArchetype([]);
+    const entity1 = stubEntity(1);
+    const entity2 = stubEntity(2);
+    const archetype = new MockArchetype<GameEntity>([]);
 
     const { result } = renderHook(() => useArchetypeEntities(archetype));
 
@@ -214,7 +220,7 @@ describe('useArchetypeEntities', () => {
   });
 
   it('handles cleanup when component unmounts', () => {
-    const archetype = new MockArchetype([]);
+    const archetype = new MockArchetype<GameEntity>([]);
 
     const { unmount } = renderHook(() => useArchetypeEntities(archetype));
 
@@ -226,8 +232,8 @@ describe('useArchetypeEntities', () => {
 
   it('cancels a pending flush on unmount without updating state', () => {
     vi.useFakeTimers();
-    const entity = { id: 1 };
-    const archetype = new MockArchetype([]);
+    const entity = stubEntity(1);
+    const archetype = new MockArchetype<GameEntity>([]);
 
     const { unmount } = renderHook(() => useArchetypeEntities(archetype));
 

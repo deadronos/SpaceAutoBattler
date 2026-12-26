@@ -6,16 +6,16 @@ The package-manager version is pinned by `package.json`'s `packageManager` field
 
 ## Core Commands
 
-| Task           | Command                             | Notes                                                                                    |
-| -------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| Dev server     | `pnpm run dev` (`vp dev`)           | Serves on port `8080` with COOP/COEP headers                                             |
-| Build (prod)   | `pnpm run build` (`vp build`)       | Runs `prebuild` (`check-no-sync-reads`) first; emits `.br`/`.gz`                         |
-| Build (deploy) | `pnpm run build:deploy`             | `typecheck` + `test` + `build` + copies `dist/spaceautobattler.html` → `dist/index.html` |
-| Typecheck      | `pnpm run typecheck`                | `tsc -p tsconfig.json --noEmit`                                                          |
-| Lint / Format  | `pnpm run lint` / `pnpm run format` | `oxlint` / `oxfmt` via `vp`                                                              |
-| Full VP check  | `vp check`                          | Runs formatting, lint, and checks as in CI                                               |
-| Unit tests     | `pnpm test` (`vp test`)             | Runs Vitest via `vite-plus`                                                              |
-| E2E tests      | `pnpm run test:e2e`                 | Playwright (`pnpm run test:playwright` uses `playwright.config.cjs`)                     |
+| Task           | Command                             | Notes                                                                                         |
+| -------------- | ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| Dev server     | `pnpm run dev` (`vp dev`)           | Serves on port `8080` with COOP/COEP headers                                                  |
+| Build (prod)   | `pnpm run build` (`vp build`)       | Runs `prebuild` (`check-no-sync-reads`) first; emits `.br`/`.gz`                              |
+| Build (deploy) | `pnpm run build:deploy`             | `typecheck` + `test` + `build` + copies `dist/spaceautobattler.html` → `dist/index.html`      |
+| Typecheck      | `pnpm run typecheck`                | `tsc -p tsconfig.json --noEmit`                                                               |
+| Lint / Format  | `pnpm run lint` / `pnpm run format` | `oxlint` / `oxfmt` via `vp`                                                                   |
+| Full VP check  | `vp check`                          | Runs formatting, lint, and type-aware checks repo-wide (`src/`, `test/`, `scripts/`) as in CI |
+| Unit tests     | `pnpm test` (`vp test`)             | Runs Vitest via `vite-plus`                                                                   |
+| E2E tests      | `pnpm run test:e2e`                 | Playwright (`pnpm run test:playwright` uses `playwright.config.cjs`)                          |
 
 ## Specialized Checks
 

@@ -42,7 +42,7 @@ describe('SeededRng', () => {
       expect(v).toBeLessThanOrEqual(max);
     }
     // Likely to have seen all values in small range
-    expect([...seen].sort()).toEqual([2, 3, 4, 5]);
+    expect([...seen].sort((a, b) => a - b)).toEqual([2, 3, 4, 5]);
   });
 
   it('pick() chooses from provided array deterministically', () => {

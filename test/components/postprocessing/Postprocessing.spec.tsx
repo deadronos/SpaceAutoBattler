@@ -55,13 +55,13 @@ const effectPassStub = { id: 'effectPass' };
 const aoPassDispose = vi.fn();
 const aoPassStub = { id: 'aoPass', dispose: aoPassDispose };
 
-const buildAmbientOcclusionMock = vi.fn(() => aoPassStub);
+const buildAmbientOcclusionMock = vi.fn((..._args: unknown[]) => aoPassStub);
 
 vi.mock('../../../src/components/postprocessing/buildAmbientOcclusion.js', () => ({
   buildAmbientOcclusion: (...args: unknown[]) => buildAmbientOcclusionMock(...args),
 }));
 
-const createComposerMock = vi.fn(() => ({
+const createComposerMock = vi.fn((..._args: unknown[]) => ({
   composer: {
     render: composerRender,
     dispose: composerDispose,
@@ -78,7 +78,7 @@ const createComposerMock = vi.fn(() => ({
   restoreRendererState,
 }));
 
-const buildEffectsMock = vi.fn(() => ({
+const buildEffectsMock = vi.fn((..._args: unknown[]) => ({
   effectPass: effectPassStub,
   bloomEffects: [bloomEffect],
   fxaa: fxaaEffect,
