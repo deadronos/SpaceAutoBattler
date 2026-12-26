@@ -157,7 +157,7 @@ export function emitSnapshot(
   const ships = game.queries.ships.entities as GameEntity[];
   const { created, destroyed } = computeShipDiffs(ws, game);
   const match = snapshotMatchState(game);
-  const events = collectCombatEventBatch(ws, game);
+  const events = ws.emitCombatEvents ? collectCombatEventBatch(ws, game) : undefined;
 
   if (page) {
     writeShipTransforms(ws, game, page.views);

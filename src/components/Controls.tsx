@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type React from 'react';
-import { useOptionalGameState } from '../app/context.js';
+import { useOptionalGameState, useOptionalSimulationBridge } from '../app/context.js';
 import { useUiStore } from '../app/uiStore.js';
+import { shouldRenderWorkerShipsOnly } from '../game/simulationFeatureFlags.js';
 import { requestReset, spawnRandomShip } from '../game/state.js';
 import { useTimeout } from '../hooks/useTimeout.js';
 
@@ -43,8 +44,10 @@ function stepTimeScale(current: number, direction: -1 | 1): number {
  */
 export function Controls(): React.ReactElement {
   const state = useOptionalGameState();
+  const bridge = useOptionalSimulationBridge();
   const paused = useUiStore((s) => s.paused);
   const timeScale = useUiStore((s) => s.timeScale);
+  const matchMode = useUiStore((s) => s.matchMode ?? 'annihilation');
   const togglePause = useUiStore((s) => s.togglePause);
   const setTimeScale = useUiStore((s) => s.setTimeScale);
   const [resetConfirm, setResetConfirm] = useState(false);
@@ -52,19 +55,26 @@ export function Controls(): React.ReactElement {
   useTimeout(() => setResetConfirm(false), resetConfirm ? 3000 : null);
 
   const addShip = (team: 'red' | 'blue') => {
-    if (!state) return;
-    spawnRandomShip(state, team);
+    const workerOnly = shouldRenderWorkerShipsOnly();
+    if (!workerOnly && state) {
+      spawnRandomShip(state, team);
+    }
+    bridge?.spawnShip(team);
   };
 
   const handleReset = useCallback(() => {
-    if (!state) return;
+    if (!state && !bridge) return;
     if (resetConfirm) {
-      requestReset(state);
+      const workerOnly = shouldRenderWorkerShipsOnly();
+      if (!workerOnly && state) {
+        requestReset(state);
+      }
+      bridge?.reset(matchMode);
       setResetConfirm(false);
     } else {
       setResetConfirm(true);
     }
-  }, [state, resetConfirm]);
+  }, [state, bridge, matchMode, resetConfirm]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

@@ -1,9 +1,11 @@
 import type { AiOverrideSlice } from '../game/config/aiOverrides.js';
 export type { AiOverrideSlice };
 
+import type { TeamFleetSpec } from '../config/fleetComposer.js';
+import type { MatchModeId } from '../config/matchModes.js';
 import type { MatchState, ShipHull, Team } from '../types/index.js';
 import type { ProjectileCategory } from '../types/combat.js';
-export type { MatchState };
+export type { MatchState, MatchModeId, TeamFleetSpec };
 
 import type { TransformSoALayout } from './transformsLayout.js';
 export type { TransformSoALayout } from './transformsLayout.js';
@@ -61,6 +63,9 @@ export type MainToWorkerMessage =
         sharedPages?: SharedArrayBuffer[];
       };
       startPaused?: boolean;
+      timeScale?: number;
+      matchMode?: MatchModeId;
+      emitCombatEvents?: boolean;
       debug?: boolean;
     }
   | {
@@ -70,6 +75,32 @@ export type MainToWorkerMessage =
   | {
       type: 'setPaused';
       paused: boolean;
+    }
+  | {
+      type: 'setTimeScale';
+      timeScale: number;
+    }
+  | {
+      type: 'setMatchMode';
+      matchMode: MatchModeId;
+    }
+  | {
+      type: 'reset';
+      matchMode?: MatchModeId;
+    }
+  | {
+      type: 'launchCustomFleet';
+      blue: TeamFleetSpec;
+      red: TeamFleetSpec;
+      matchMode: MatchModeId;
+    }
+  | {
+      type: 'spawnShip';
+      team: Team;
+    }
+  | {
+      type: 'setCombatEventsEnabled';
+      enabled: boolean;
     }
   | {
       /** Hands a read snapshot buffer back to the worker for reuse (transfer mode only). */

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   buildWorkerShipRoster,
+  computeWorkerInterpolationAlpha,
   getWorkerModelScale,
   getWorkerTeamColor,
 } from '../../../src/components/layers/WorkerShipsLayer.js';
@@ -53,5 +54,23 @@ describe('buildWorkerShipRoster', () => {
     expect(buildWorkerShipRoster(slots, meta, 1)).toEqual([
       { id: 3, slot: 0, team: 'blue', hull: 'fighter' },
     ]);
+  });
+});
+
+describe('computeWorkerInterpolationAlpha', () => {
+  test('returns bounded exponential smoothing alpha in [0, 1]', () => {
+    const a60 = computeWorkerInterpolationAlpha(1 / 60);
+    const a30 = computeWorkerInterpolationAlpha(1 / 30);
+    expect(a60).toBeGreaterThan(0);
+    expect(a60).toBeLessThan(1);
+    expect(a30).toBeGreaterThan(a60);
+    expect(a30).toBeLessThan(1);
+  });
+
+  test('handles zero, negative, and non-finite deltas safely', () => {
+    expect(computeWorkerInterpolationAlpha(0)).toBe(0);
+    expect(computeWorkerInterpolationAlpha(-0.016)).toBe(0);
+    expect(computeWorkerInterpolationAlpha(Number.NaN)).toBe(0);
+    expect(computeWorkerInterpolationAlpha(1 / 60, 0)).toBe(1);
   });
 });

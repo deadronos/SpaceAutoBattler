@@ -1,11 +1,19 @@
 import type { MainToWorkerMessage, WorkerToMainMessage } from './protocol.js';
 import { createGameState, spawnInitialFleets } from '../game/state.js';
-import { updateGame } from '../game/systems.js';
+import { initMatchMode } from '../game/systems/matchModes.js';
 import { SeededRng } from '../utils/rng.js';
 import { SlotAllocator } from './slotAllocator.js';
 import { createSharedTransformPage, createTransformSoAViews } from './transformsLayout.js';
 import { createWorkerState } from './workerState.js';
 import { emitSnapshot, returnTransferBuffer } from './snapshotEmitter.js';
+import {
+  advanceWorkerSimulation,
+  applyWorkerCustomFleet,
+  applyWorkerMatchMode,
+  applyWorkerReset,
+  applyWorkerSpawnShip,
+  sanitizeWorkerTimeScale,
+} from './workerControls.js';
 import { setAiOverrideProvider } from '../game/config.js';
 
 type WorkerScope = {
@@ -38,6 +46,12 @@ function log(...args: unknown[]): void {
   }
 }
 
+function nowMs(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
+}
+
 function startLoop(): void {
   if (ws.loopId !== null) return;
 
@@ -49,10 +63,11 @@ function startLoop(): void {
   const stepMs = Math.max(1, Math.round(dt * 1000));
   ws.loopId = workerScope.setInterval(() => {
     if (!ws.state || !ws.layout || !ws.slots) return;
-    if (ws.paused) return;
 
-    updateGame(ws.state, dt);
-    emitSnapshot(ws, ws.state, post, postWithTransfer);
+    const steps = advanceWorkerSimulation(ws, nowMs());
+    if (steps > 0) {
+      emitSnapshot(ws, ws.state, post, postWithTransfer);
+    }
   }, stepMs);
 }
 
@@ -71,6 +86,11 @@ workerScope.onmessage = (event: MessageEvent) => {
         case 'init': {
           ws.debugEnabled = Boolean(message.debug);
           ws.aiOverrides = message.aiOverrides;
+          ws.timeScale = sanitizeWorkerTimeScale(message.timeScale);
+          ws.matchMode = message.matchMode ?? 'annihilation';
+          ws.emitCombatEvents = message.emitCombatEvents ?? false;
+          ws.accumulator = 0;
+          ws.lastStepTimestamp = null;
 
           const initLayout = message.transforms.layout;
           ws.layout = initLayout;
@@ -85,6 +105,9 @@ workerScope.onmessage = (event: MessageEvent) => {
           ws.rapierLoaded = true;
           ws.state.rng = new SeededRng(message.seed);
           spawnInitialFleets(ws.state);
+          if (ws.matchMode !== 'annihilation') {
+            initMatchMode(ws.state, ws.matchMode);
+          }
 
           ws.paused = Boolean(message.startPaused);
 
@@ -105,6 +128,8 @@ workerScope.onmessage = (event: MessageEvent) => {
             usingShared: ws.sharedPages.length > 0,
             layout: ws.layout,
           });
+          // Emit an initial snapshot so paused or immediate-render clients see the fleet right away.
+          emitSnapshot(ws, ws.state, post, postWithTransfer);
           log('ready');
           return;
         }
@@ -121,6 +146,48 @@ workerScope.onmessage = (event: MessageEvent) => {
 
         case 'setPaused': {
           ws.paused = message.paused;
+          if (ws.paused) {
+            ws.lastStepTimestamp = null;
+          }
+          return;
+        }
+
+        case 'setTimeScale': {
+          ws.timeScale = sanitizeWorkerTimeScale(message.timeScale);
+          return;
+        }
+
+        case 'setMatchMode': {
+          applyWorkerMatchMode(ws, message.matchMode);
+          return;
+        }
+
+        case 'reset': {
+          if (applyWorkerReset(ws, message.matchMode) && ws.state) {
+            emitSnapshot(ws, ws.state, post, postWithTransfer);
+          }
+          return;
+        }
+
+        case 'launchCustomFleet': {
+          if (
+            applyWorkerCustomFleet(ws, message.blue, message.red, message.matchMode) &&
+            ws.state
+          ) {
+            emitSnapshot(ws, ws.state, post, postWithTransfer);
+          }
+          return;
+        }
+
+        case 'spawnShip': {
+          if (applyWorkerSpawnShip(ws, message.team) && ws.state) {
+            emitSnapshot(ws, ws.state, post, postWithTransfer);
+          }
+          return;
+        }
+
+        case 'setCombatEventsEnabled': {
+          ws.emitCombatEvents = message.enabled;
           return;
         }
 

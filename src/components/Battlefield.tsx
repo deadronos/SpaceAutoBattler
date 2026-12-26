@@ -38,6 +38,7 @@ import { MuzzleFlashInstancedLayer } from './layers/MuzzleFlashInstancedLayer.js
 import { TurretsLayer } from './layers/TurretsLayer.js';
 import { StarsField } from './layers/StarsField.js';
 import { WorkerShipsLayer } from './layers/WorkerShipsLayer.js';
+import { WorkerCombatVfxLayer } from './layers/WorkerCombatVfxLayer.js';
 import { installWebGLDebugHooks } from '../renderer/webglDebugWrapper.js';
 import { configureGltfDecoders } from '../renderer/loaders/gltfDecoders.js';
 import { shouldRenderWorkerShips, shouldRenderWorkerShipsOnly } from '../game/SimulationBridge.js';
@@ -81,6 +82,7 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
           <WorkerShipsLayer />
         </Suspense>
       )}
+      {renderWorkerShipsOnly && <WorkerCombatVfxLayer />}
       {!renderWorkerShipsOnly && (
         <Suspense fallback={null}>
           <ShipsLayer archetype={state.queries.ships} />
