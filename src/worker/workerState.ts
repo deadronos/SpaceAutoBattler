@@ -1,4 +1,4 @@
-import type { AiOverrideSlice, TransformSoALayout } from './protocol.js';
+import type { AiOverrideSlice, MatchModeId, TransformSoALayout } from './protocol.js';
 import type { SlotAllocator } from './slotAllocator.js';
 import type { createSharedTransformPage, createTransformSoAViews } from './transformsLayout.js';
 import type { GameState } from '../types/index.js';
@@ -10,6 +10,13 @@ export interface WorkerState {
   rapierLoaded: boolean;
   state: GameState | null;
   paused: boolean;
+  timeScale: number;
+  matchMode: MatchModeId;
+  accumulator: number;
+  lastStepTimestamp: number | null;
+  emitCombatEvents: boolean;
+  /** Forces the next snapshot to re-emit full destroyed/created ship diffs (used after reset/custom fleet). */
+  forceRosterRefresh: boolean;
   layout: TransformSoALayout | null;
   sharedPages: ReturnType<typeof createSharedTransformPage>[];
   liveBuffer: ArrayBuffer | null;
@@ -39,6 +46,12 @@ export function createWorkerState(): WorkerState {
     rapierLoaded: false,
     state: null,
     paused: false,
+    timeScale: 1,
+    matchMode: 'annihilation',
+    accumulator: 0,
+    lastStepTimestamp: null,
+    emitCombatEvents: true,
+    forceRosterRefresh: false,
     layout: null,
     sharedPages: [],
     liveBuffer: null,

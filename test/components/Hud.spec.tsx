@@ -10,6 +10,7 @@ import * as WorkerShipCountsHook from '../../src/hooks/useWorkerShipCounts';
 
 vi.mock('../../src/app/context', () => ({
   useOptionalGameState: vi.fn(),
+  useOptionalSimulationBridge: vi.fn(() => null),
 }));
 
 vi.mock('../../src/hooks/useWorkerMatch', () => ({

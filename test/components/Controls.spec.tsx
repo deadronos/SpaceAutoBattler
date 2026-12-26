@@ -9,6 +9,7 @@ import * as GameState from '../../src/game/state';
 // Mock the context and hooks
 vi.mock('../../src/app/context', () => ({
   useOptionalGameState: vi.fn(),
+  useOptionalSimulationBridge: vi.fn(() => null),
 }));
 
 vi.mock('../../src/app/uiStore', () => ({

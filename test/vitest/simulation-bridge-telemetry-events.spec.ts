@@ -239,4 +239,162 @@ describe('SimulationBridge telemetry & combat events', () => {
     unsubscribe();
     bridge.dispose();
   });
+
+  it('gates worker combat events behind active subscribers and never buffers unread queues', () => {
+    const bridge = new SimulationBridge({ seed: 1, capacity: 8, aiOverrides: AI_OVERRIDES });
+    const worker = FakeWorker.instances[0]!;
+
+    // Init disables combat events by default until a consumer subscribes.
+    expect(worker.posted[0]).toMatchObject({ type: 'init', emitCombatEvents: false });
+
+    // In-flight combat event batch with 0 subscribers is dropped rather than buffered.
+    worker.emit({
+      type: 'snapshot',
+      tick: 1,
+      time: 0.1,
+      shipCount: 0,
+      created: [],
+      destroyed: [],
+      match: ACTIVE_MATCH,
+      events: {
+        projectiles: [
+          {
+            id: 1,
+            team: 'blue',
+            category: 'bullet',
+            position: [0, 0, 0],
+            direction: [0, 0, 1],
+          },
+        ],
+        explosions: [
+          {
+            id: 1,
+            seed: 1,
+            faction: 'alliance',
+            hull: 'fighter',
+            position: [0, 0, 0],
+            radius: 5,
+            startTime: 0.1,
+          },
+        ],
+        shieldRipples: [{ shipId: 1, slot: 0, dir: [0, 1, 0], t0: 0.1, amp: 0.5 }],
+      },
+    });
+    expect(bridge.getLatestProjectiles()).toEqual([]);
+    expect(bridge.consumeExplosionEvents()).toEqual([]);
+    expect(bridge.consumeShieldRippleEvents()).toEqual([]);
+
+    // First subscriber enables worker combat events; last unsubscribe disables & clears.
+    const unsub1 = bridge.subscribeCombatEvents(() => {});
+    const unsub2 = bridge.subscribeCombatEvents(() => {});
+    expect(worker.posted.filter((m) => m.type === 'setCombatEventsEnabled')).toEqual([
+      { type: 'setCombatEventsEnabled', enabled: true },
+    ]);
+
+    unsub1();
+    expect(worker.posted.filter((m) => m.type === 'setCombatEventsEnabled')).toEqual([
+      { type: 'setCombatEventsEnabled', enabled: true },
+    ]);
+
+    unsub2();
+    expect(worker.posted.filter((m) => m.type === 'setCombatEventsEnabled')).toEqual([
+      { type: 'setCombatEventsEnabled', enabled: true },
+      { type: 'setCombatEventsEnabled', enabled: false },
+    ]);
+
+    bridge.dispose();
+  });
+
+  it('tracks monotonic roster versions and notifies roster subscribers only on ship diffs', () => {
+    const bridge = new SimulationBridge({ seed: 1, capacity: 8, aiOverrides: AI_OVERRIDES });
+    const worker = FakeWorker.instances[0]!;
+    const rosterListener = vi.fn();
+    bridge.subscribeRoster(rosterListener);
+
+    expect(bridge.getRosterVersion()).toBe(0);
+
+    // Initial spawn increments roster version.
+    worker.emit({
+      type: 'snapshot',
+      tick: 1,
+      time: 0.1,
+      shipCount: 1,
+      created: [{ id: 1, kind: 'ship', slot: 0, team: 'blue', hull: 'fighter' }],
+      destroyed: [],
+      match: ACTIVE_MATCH,
+    });
+    expect(bridge.getRosterVersion()).toBe(1);
+    expect(rosterListener).toHaveBeenCalledTimes(1);
+
+    // Transform-only tick does not fire roster subscribers.
+    worker.emit({
+      type: 'snapshot',
+      tick: 2,
+      time: 0.2,
+      shipCount: 1,
+      created: [],
+      destroyed: [],
+      match: ACTIVE_MATCH,
+    });
+    expect(bridge.getRosterVersion()).toBe(1);
+    expect(rosterListener).toHaveBeenCalledTimes(1);
+
+    // Simultaneous destroy + create with unchanged team count still notifies roster subscribers.
+    worker.emit({
+      type: 'snapshot',
+      tick: 3,
+      time: 0.3,
+      shipCount: 1,
+      created: [{ id: 2, kind: 'ship', slot: 0, team: 'blue', hull: 'corvette' }],
+      destroyed: [1],
+      match: ACTIVE_MATCH,
+    });
+    expect(bridge.getRosterVersion()).toBe(2);
+    expect(rosterListener).toHaveBeenCalledTimes(2);
+
+    bridge.dispose();
+  });
+
+  it('forwards timeScale, matchMode, reset, spawnShip, and launchCustomFleet commands', () => {
+    const bridge = new SimulationBridge({
+      seed: 1,
+      capacity: 8,
+      timeScale: 2,
+      matchMode: 'control-zones',
+      aiOverrides: AI_OVERRIDES,
+    });
+    const worker = FakeWorker.instances[0]!;
+
+    expect(worker.posted[0]).toMatchObject({
+      type: 'init',
+      timeScale: 2,
+      matchMode: 'control-zones',
+    });
+
+    bridge.setTimeScale(4);
+    bridge.setMatchMode('wave-survival');
+    bridge.reset('wave-survival');
+    bridge.spawnShip('red');
+    const blueSpec = {
+      counts: { fighter: 1, corvette: 0, frigate: 0, destroyer: 0, carrier: 0 },
+      formation: 'line' as const,
+      doctrine: 'balanced' as const,
+    };
+    const redSpec = {
+      counts: { fighter: 0, corvette: 1, frigate: 0, destroyer: 0, carrier: 0 },
+      formation: 'wedge' as const,
+      doctrine: 'aggressive' as const,
+    };
+    bridge.launchCustomFleet(blueSpec, redSpec, 'annihilation');
+
+    expect(worker.posted.slice(1)).toEqual([
+      { type: 'setTimeScale', timeScale: 4 },
+      { type: 'setMatchMode', matchMode: 'wave-survival' },
+      { type: 'reset', matchMode: 'wave-survival' },
+      { type: 'spawnShip', team: 'red' },
+      { type: 'launchCustomFleet', blue: blueSpec, red: redSpec, matchMode: 'annihilation' },
+    ]);
+
+    bridge.dispose();
+  });
 });

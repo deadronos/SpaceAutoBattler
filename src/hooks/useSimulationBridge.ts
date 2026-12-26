@@ -16,12 +16,15 @@ export interface SimulationBridgeHandle {
 /**
  * Owns the worker-bridge lifecycle: constructs the `SimulationBridge` when the
  * worker simulation is enabled, keeps it in a ref (for `installE2eDebugSurface`),
- * mirrors pause/AI-override UI state onto it, and disposes it on unmount.
+ * mirrors pause, timeScale, matchMode, and AI-override UI state onto it, and
+ * disposes it on unmount.
  */
 export function useSimulationBridge(): SimulationBridgeHandle {
   const simBridgeRef = useRef<SimulationBridge | null>(null);
   const [simBridge, setSimBridge] = useState<SimulationBridge | null>(null);
   const paused = useUiStore((s) => s.paused);
+  const timeScale = useUiStore((s) => s.timeScale);
+  const matchMode = useUiStore((s) => s.matchMode ?? 'annihilation');
   const aiVerticalEnabled = useUiStore((s) => s.aiVerticalEnabled);
   const aiEngagementBoostEnabled = useUiStore((s) => s.aiEngagementBoostEnabled);
   const aiTickRateExperimentEnabled = useUiStore((s) => s.aiTickRateExperimentEnabled);
@@ -29,8 +32,9 @@ export function useSimulationBridge(): SimulationBridgeHandle {
   const aiSmoothingEnabled = useUiStore((s) => s.aiSmoothingEnabled);
   const aiHysteresisEnabled = useUiStore((s) => s.aiHysteresisEnabled);
   const aiVerticalDampingEnabled = useUiStore((s) => s.aiVerticalDampingEnabled);
+  const matchModeMountedRef = useRef(false);
 
-  // Phase 1 worker smoke-test: start a worker when explicitly enabled.
+  // Start a worker when explicitly enabled via query flag.
   useEffect(() => {
     if (!shouldEnableWorkerSimulation()) return;
     if (simBridgeRef.current) return;
@@ -39,6 +43,8 @@ export function useSimulationBridge(): SimulationBridgeHandle {
       seed: 1337,
       capacity: 4096,
       startPaused: paused,
+      timeScale,
+      matchMode,
       aiOverrides: {
         aiVerticalEnabled,
         aiEngagementBoostEnabled,
@@ -66,6 +72,7 @@ export function useSimulationBridge(): SimulationBridgeHandle {
       simBridgeRef.current?.dispose();
       simBridgeRef.current = null;
       setSimBridge(null);
+      matchModeMountedRef.current = false;
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -74,6 +81,7 @@ export function useSimulationBridge(): SimulationBridgeHandle {
     const bridge = simBridgeRef.current;
     if (!bridge) return;
     bridge.setPaused(paused);
+    bridge.setTimeScale(timeScale);
     bridge.setAiOverrides({
       aiVerticalEnabled,
       aiEngagementBoostEnabled,
@@ -85,6 +93,7 @@ export function useSimulationBridge(): SimulationBridgeHandle {
     });
   }, [
     paused,
+    timeScale,
     aiVerticalEnabled,
     aiEngagementBoostEnabled,
     aiTickRateExperimentEnabled,
@@ -93,6 +102,16 @@ export function useSimulationBridge(): SimulationBridgeHandle {
     aiHysteresisEnabled,
     aiVerticalDampingEnabled,
   ]);
+
+  useEffect(() => {
+    const bridge = simBridgeRef.current;
+    if (!bridge) return;
+    if (!matchModeMountedRef.current) {
+      matchModeMountedRef.current = true;
+      return;
+    }
+    bridge.setMatchMode(matchMode);
+  }, [matchMode]);
 
   return { bridge: simBridge, bridgeRef: simBridgeRef };
 }

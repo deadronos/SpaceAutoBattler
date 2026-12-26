@@ -44,8 +44,11 @@ export function computeShipDiffs(
   const created: CreatedEntity[] = [];
   const destroyed: number[] = [];
 
-  for (const id of ws.slotByEntityId.keys()) {
-    if (currentIds.has(id)) continue;
+  const forceRefresh = ws.forceRosterRefresh;
+  ws.forceRosterRefresh = false;
+
+  for (const id of Array.from(ws.slotByEntityId.keys())) {
+    if (!forceRefresh && currentIds.has(id)) continue;
     destroyed.push(id);
     freeSlot(ws, id);
     ws.lastRippleTimeByShipId.delete(id);
@@ -157,7 +160,7 @@ export function emitSnapshot(
   const ships = game.queries.ships.entities as GameEntity[];
   const { created, destroyed } = computeShipDiffs(ws, game);
   const match = snapshotMatchState(game);
-  const events = collectCombatEventBatch(ws, game);
+  const events = ws.emitCombatEvents ? collectCombatEventBatch(ws, game) : undefined;
 
   if (page) {
     writeShipTransforms(ws, game, page.views);

@@ -1,6 +1,8 @@
 import type {
   AiOverrideSlice,
   MainToWorkerMessage,
+  MatchModeId,
+  TeamFleetSpec,
   TransformSoALayout,
   WorkerCombatEventBatch,
   WorkerExplosionEvent,
@@ -18,7 +20,7 @@ import {
 } from '../worker/transformsLayout.js';
 import { reportLifecycleError } from '../utils/errorReporting.js';
 import { sampleShipMotion } from './workerSnapshotSampler.js';
-import type { MatchState, ShipCounts, ShipHull } from '../types/index.js';
+import type { MatchState, ShipCounts, ShipHull, Team } from '../types/index.js';
 
 export {
   shouldDebugWorkerSimulation,
@@ -116,6 +118,8 @@ export class SimulationBridge {
   private readonly matchListeners = new Set<() => void>();
   private shipCounts: ShipCounts = { blue: 0, red: 0, total: 0 };
   private readonly shipCountListeners = new Set<() => void>();
+  private rosterVersion = 0;
+  private readonly rosterListeners = new Set<() => void>();
   private hudTelemetry: WorkerHudTelemetry = {
     blue: emptyTeamHullTelemetry(),
     red: emptyTeamHullTelemetry(),
@@ -135,6 +139,9 @@ export class SimulationBridge {
     aiOverrides: AiOverrideSlice;
     capacity?: number;
     startPaused?: boolean;
+    timeScale?: number;
+    matchMode?: MatchModeId;
+    emitCombatEvents?: boolean;
     debug?: boolean;
   }) {
     this.debugEnabled = Boolean(options.debug);
@@ -223,15 +230,36 @@ export class SimulationBridge {
         // Protocol compatibility: older/partial snapshots may omit match state.
         if (message.match) this.setLatestMatch(message.match);
 
+        let rosterChanged = false;
+        // Process destroyed before created so same-tick ID reuse (e.g. reset / custom fleet)
+        // removes stale entries first and then registers the replacement ship cleanly.
+        for (const destroyedId of message.destroyed) {
+          if (this.slotByShipId.delete(destroyedId)) {
+            rosterChanged = true;
+          }
+          if (this.metaByShipId.delete(destroyedId)) {
+            rosterChanged = true;
+          }
+        }
+
         for (const created of message.created) {
           if (created.kind !== 'ship') continue;
+          const prevSlot = this.slotByShipId.get(created.id);
+          const prevMeta = this.metaByShipId.get(created.id);
+          if (
+            prevSlot !== created.slot ||
+            prevMeta?.team !== created.team ||
+            prevMeta?.hull !== created.hull
+          ) {
+            rosterChanged = true;
+          }
           this.slotByShipId.set(created.id, created.slot);
           this.metaByShipId.set(created.id, { team: created.team, hull: created.hull });
         }
 
-        for (const destroyedId of message.destroyed) {
-          this.slotByShipId.delete(destroyedId);
-          this.metaByShipId.delete(destroyedId);
+        if (rosterChanged) {
+          this.rosterVersion += 1;
+          for (const listener of this.rosterListeners) listener();
         }
 
         this.recomputeShipCounts();
@@ -306,6 +334,9 @@ export class SimulationBridge {
         sharedPages,
       },
       startPaused: options.startPaused,
+      timeScale: options.timeScale,
+      matchMode: options.matchMode,
+      emitCombatEvents: options.emitCombatEvents ?? false,
       debug: options.debug,
     });
   }
@@ -342,8 +373,45 @@ export class SimulationBridge {
     this.post({ type: 'setPaused', paused });
   }
 
+  setTimeScale(timeScale: number): void {
+    this.post({ type: 'setTimeScale', timeScale });
+  }
+
+  setMatchMode(matchMode: MatchModeId): void {
+    this.post({ type: 'setMatchMode', matchMode });
+  }
+
+  reset(matchMode?: MatchModeId): void {
+    this.post(matchMode ? { type: 'reset', matchMode } : { type: 'reset' });
+  }
+
+  launchCustomFleet(blue: TeamFleetSpec, red: TeamFleetSpec, matchMode: MatchModeId): void {
+    this.post({ type: 'launchCustomFleet', blue, red, matchMode });
+  }
+
+  spawnShip(team: Team): void {
+    this.post({ type: 'spawnShip', team });
+  }
+
+  setCombatEventsEnabled(enabled: boolean): void {
+    this.post({ type: 'setCombatEventsEnabled', enabled });
+  }
+
   getLatestTick(): number | null {
     return this.latestTick;
+  }
+
+  /** Monotonic counter incremented whenever worker ship roster membership or slots change. */
+  getRosterVersion(): number {
+    return this.rosterVersion;
+  }
+
+  /** Subscribe to ship roster membership/slot changes (created/destroyed diffs). */
+  subscribeRoster(listener: () => void): () => void {
+    this.rosterListeners.add(listener);
+    return () => {
+      this.rosterListeners.delete(listener);
+    };
   }
 
   /**
@@ -447,9 +515,19 @@ export class SimulationBridge {
 
   /** Subscribe to incoming combat visual event batches. Returns an unsubscribe function. */
   subscribeCombatEvents(listener: () => void): () => void {
+    const wasEmpty = this.combatEventListeners.size === 0;
     this.combatEventListeners.add(listener);
+    if (wasEmpty) {
+      this.setCombatEventsEnabled(true);
+    }
     return () => {
       this.combatEventListeners.delete(listener);
+      if (this.combatEventListeners.size === 0) {
+        this.setCombatEventsEnabled(false);
+        this.latestProjectiles = [];
+        this.pendingExplosions = [];
+        this.pendingShieldRipples = [];
+      }
     };
   }
 
@@ -494,6 +572,7 @@ export class SimulationBridge {
   dispose(): void {
     this.matchListeners.clear();
     this.shipCountListeners.clear();
+    this.rosterListeners.clear();
     this.hudTelemetryListeners.clear();
     this.combatEventListeners.clear();
     this.latestProjectiles = [];
@@ -612,6 +691,15 @@ export class SimulationBridge {
   }
 
   private ingestCombatEvents(events?: WorkerCombatEventBatch): void {
+    // Drop combat visual batches when no consumer is subscribed so shadow mode
+    // never accumulates unread explosion/ripple queues.
+    if (this.combatEventListeners.size === 0) {
+      if (this.latestProjectiles.length > 0) this.latestProjectiles = [];
+      if (this.pendingExplosions.length > 0) this.pendingExplosions = [];
+      if (this.pendingShieldRipples.length > 0) this.pendingShieldRipples = [];
+      return;
+    }
+
     if (!events) {
       if (this.latestProjectiles.length > 0) {
         this.latestProjectiles = [];

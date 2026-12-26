@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import type { MatchState, ShipEntity } from '../types/index.js';
-import { useOptionalGameState } from '../app/context.js';
+import { useOptionalGameState, useOptionalSimulationBridge } from '../app/context.js';
 import { useArchetypeEntities } from '../hooks/useArchetypeEntities.js';
 import type React from 'react';
 import { AfterActionReportModal } from './AfterActionReportModal.js';
@@ -20,6 +20,7 @@ import { DEFAULT_GAME_SEED } from '../game/createGameState.js';
 import { launchCustomFleetBattle } from '../game/customFleetBattle.js';
 import { buildAfterActionReport } from '../game/matchStats.js';
 import { requestReset } from '../game/resetGame.js';
+import { shouldRenderWorkerShipsOnly } from '../game/simulationFeatureFlags.js';
 import { enqueuePostPhysicsMutation } from '../game/simulationQueue.js';
 import { initMatchMode } from '../game/systems/matchModes.js';
 import { encodeMatchUrl, encodeRosterCompact } from '../utils/matchUrlCodec.js';
@@ -46,6 +47,7 @@ interface TeamSummary {
  */
 export function Hud(): React.ReactElement {
   const state = useOptionalGameState();
+  const bridge = useOptionalSimulationBridge();
   // Call the hook unconditionally; it accepts a nullable archetype and will
   // return an empty array when `state` is null. This avoids conditional hook
   // usage which can trigger React hook invariant errors.
@@ -152,14 +154,16 @@ export function Hud(): React.ReactElement {
     (blueSpec: TeamFleetSpec, redSpec: TeamFleetSpec) => {
       setLastCustomSpecs({ blue: blueSpec, red: redSpec });
       setDismissedEndedTick(null);
-      if (state) {
+      const workerOnly = shouldRenderWorkerShipsOnly();
+      if (!workerOnly && state) {
         enqueuePostPhysicsMutation(state, () => {
           launchCustomFleetBattle(state, blueSpec, redSpec, matchMode);
         });
       }
+      bridge?.launchCustomFleet(blueSpec, redSpec, matchMode);
       setFleetComposerOpen?.(false);
     },
-    [state, matchMode, setFleetComposerOpen],
+    [state, bridge, matchMode, setFleetComposerOpen],
   );
 
   const handleCloseAar = useCallback(() => {
@@ -168,20 +172,26 @@ export function Hud(): React.ReactElement {
 
   const handleRematch = useCallback(() => {
     setDismissedEndedTick(null);
-    if (!state) return;
+    const workerOnly = shouldRenderWorkerShipsOnly();
     if (lastCustomSpecs) {
-      enqueuePostPhysicsMutation(state, () => {
-        launchCustomFleetBattle(state, lastCustomSpecs.blue, lastCustomSpecs.red, matchMode);
-      });
+      if (!workerOnly && state) {
+        enqueuePostPhysicsMutation(state, () => {
+          launchCustomFleetBattle(state, lastCustomSpecs.blue, lastCustomSpecs.red, matchMode);
+        });
+      }
+      bridge?.launchCustomFleet(lastCustomSpecs.blue, lastCustomSpecs.red, matchMode);
       return;
     }
-    requestReset(state);
-    if (matchMode !== 'annihilation') {
-      enqueuePostPhysicsMutation(state, () => {
-        initMatchMode(state, matchMode);
-      });
+    if (!workerOnly && state) {
+      requestReset(state);
+      if (matchMode !== 'annihilation') {
+        enqueuePostPhysicsMutation(state, () => {
+          initMatchMode(state, matchMode);
+        });
+      }
     }
-  }, [state, lastCustomSpecs, matchMode]);
+    bridge?.reset(matchMode);
+  }, [state, bridge, lastCustomSpecs, matchMode]);
 
   return (
     <div className="hud">
