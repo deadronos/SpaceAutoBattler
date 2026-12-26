@@ -6,6 +6,7 @@ import type React from 'react';
 import { AfterActionReportModal } from './AfterActionReportModal.js';
 import { FleetComposerPanel } from './FleetComposerPanel.js';
 import { HudHealthLayer } from './HudHealthLayer.js';
+import { MatchObjectiveBanner } from './MatchObjectiveBanner.js';
 import { ProgressionPanel } from './ProgressionPanel.js';
 import { useUiStore } from '../app/uiStore.js';
 import { SettingsDrawer, DebugDrawer } from './HudToggleDrawer.js';
@@ -15,6 +16,7 @@ import { ErrorCountsPanel } from '../debug/ErrorCountsPanel.js';
 import { useWorkerMatch } from '../hooks/useWorkerMatch.js';
 import { useWorkerShipCounts } from '../hooks/useWorkerShipCounts.js';
 import { useWorkerHudTelemetry } from '../hooks/useWorkerHudTelemetry.js';
+import { useMatchObjective } from '../hooks/useMatchObjective.js';
 import type { TeamFleetSpec } from '../config/fleetComposer.js';
 import { DEFAULT_SECTOR_PRESET_ID } from '../config/sectorPresets.js';
 import { DEFAULT_GAME_SEED } from '../game/createGameState.js';
@@ -108,6 +110,8 @@ export function Hud(): React.ReactElement {
     if (!state) return;
     initMatchMode(state, matchMode);
   }, [state, matchMode]);
+
+  const objectiveSnapshot = useMatchObjective(state, matchMode);
 
   const selectedShip = useMemo(
     () => (selectedShipId != null ? ships.find((ship) => ship.id === selectedShipId) : undefined),
@@ -230,6 +234,7 @@ export function Hud(): React.ReactElement {
           <TeamCard summary={blue} />
           <TeamCard summary={red} />
         </div>
+        <MatchObjectiveBanner snapshot={objectiveSnapshot} />
         <p className="hint">
           Ships automatically maneuver, acquire targets, and fire when in range.
         </p>

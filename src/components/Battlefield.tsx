@@ -26,6 +26,7 @@ import { CapitalDebrisLayer } from './debris/CapitalDebrisLayer.js';
 import { ImpactVfxLayer } from './layers/ImpactVfxLayer.js';
 import { SubsystemVentLayer } from './layers/SubsystemVentLayer.js';
 import { TacticalOverlayLayer } from './layers/TacticalOverlayLayer.js';
+import { MatchObjectiveLayer } from './layers/MatchObjectiveLayer.js';
 import { SpatialAudioController } from './SpatialAudioController.js';
 import DynamicResScaler from './DynamicResScaler.js';
 import { CelestialEnvironment } from './environment/CelestialEnvironment.js';
@@ -98,6 +99,7 @@ function BattleSceneContent({ ppEnabled }: BattleSceneContentProps): React.React
       {!renderWorkerShipsOnly && (
         <TacticalOverlayLayer enabled={tacticalOverlayEnabled} selectedShipId={selectedShipId} />
       )}
+      {!renderWorkerShipsOnly && <MatchObjectiveLayer />}
       {!renderWorkerShipsOnly && (
         <Suspense fallback={null}>
           <ParticleTrails ships={ships} />
