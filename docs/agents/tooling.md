@@ -2,6 +2,8 @@
 
 SpaceAutoBattler uses **pnpm** and **Vite Plus (`vp`)** for builds, bundling, linting, formatting, and unit tests.
 
+The package-manager version is pinned by `package.json`'s `packageManager` field. pnpm workspace policy, dependency overrides, supported architectures, and allowed build scripts live in `pnpm-workspace.yaml`; keep those settings out of `package.json`.
+
 ## Core Commands
 
 | Task           | Command                             | Notes                                                                                    |
