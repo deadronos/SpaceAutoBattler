@@ -33,8 +33,61 @@ export function resolveModelPath(modelKey?: string): string {
   return SHIP_MODEL_PATHS[key] ?? SHIP_MODEL_PATHS.fighter;
 }
 
+/** Result of cloning a GLTF ship scene with per-instance material copies. */
+export interface ClonedShipScene {
+  scene: Group;
+  clonedMaterials: Material[];
+}
+
 /**
- * Hook to load and clone a GLTF ship model.
+ * Clones a GLTF ship scene and creates per-instance material copies while
+ * continuing to share geometries and textures from the cached GLTF asset.
+ *
+ * @param {Group} sourceScene - The cached GLTF root scene to clone.
+ * @returns {ClonedShipScene} The cloned scene and list of unique cloned materials to dispose on unmount.
+ */
+export function cloneShipSceneWithMaterials(sourceScene: Group): ClonedShipScene {
+  const scene = sourceScene.clone(true);
+  const materialMap = new Map<Material, Material>();
+  const clonedMaterials: Material[] = [];
+
+  const cloneMaterial = (material: Material): Material => {
+    const existing = materialMap.get(material);
+    if (existing) return existing;
+    const cloned = material.clone();
+    materialMap.set(material, cloned);
+    clonedMaterials.push(cloned);
+    return cloned;
+  };
+
+  scene.traverse((obj: Object3D) => {
+    if (!isMeshWithMaterial(obj)) return;
+    const current = obj.material;
+    if (Array.isArray(current)) {
+      obj.material = current.map((mat) => (mat ? cloneMaterial(mat) : mat));
+    } else if (current) {
+      obj.material = cloneMaterial(current);
+    }
+  });
+
+  return { scene, clonedMaterials };
+}
+
+/**
+ * Disposes cloned per-instance materials without disposing shared geometries or textures.
+ *
+ * @param {readonly Material[]} materials - Cloned materials returned by `cloneShipSceneWithMaterials`.
+ */
+export function disposeClonedMaterials(materials: readonly Material[]): void {
+  for (const material of materials) {
+    if (material && typeof material.dispose === 'function') {
+      material.dispose();
+    }
+  }
+}
+
+/**
+ * Hook to load and clone a GLTF ship model with isolated per-instance materials.
  *
  * @param {string} [modelKey] - The model key to load.
  * @returns {{ scene: Group | null; hasValidPath: boolean }} The loaded scene and validity flag.
@@ -47,9 +100,16 @@ export function useShipModel(modelKey?: string): {
   const hasValidPath = typeof modelPath === 'string' && modelPath.length > 0;
 
   const gltf = hasValidPath ? (useGLTF(modelPath, true, true, extendShipGltfLoader) as GLTF) : null;
-  const scene = useMemo(() => (gltf ? gltf.scene.clone(true) : null), [gltf]);
+  const cloned = useMemo(() => (gltf ? cloneShipSceneWithMaterials(gltf.scene) : null), [gltf]);
 
-  return { scene, hasValidPath };
+  useEffect(() => {
+    if (!cloned) return;
+    return () => {
+      disposeClonedMaterials(cloned.clonedMaterials);
+    };
+  }, [cloned]);
+
+  return { scene: cloned?.scene ?? null, hasValidPath };
 }
 
 /** Type guard to check if an Object3D is a Mesh with material */
