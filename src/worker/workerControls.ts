@@ -68,6 +68,7 @@ export function applyWorkerReset(ws: WorkerState, matchMode?: MatchModeId): bool
   ws.lastRippleTimeByShipId.clear();
   ws.accumulator = 0;
   ws.lastStepTimestamp = null;
+  ws.forceRosterRefresh = true;
   return true;
 }
 
@@ -95,6 +96,7 @@ export function applyWorkerCustomFleet(
   ws.lastRippleTimeByShipId.clear();
   ws.accumulator = 0;
   ws.lastStepTimestamp = null;
+  ws.forceRosterRefresh = true;
   return true;
 }
 

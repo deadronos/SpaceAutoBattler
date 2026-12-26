@@ -231,6 +231,17 @@ export class SimulationBridge {
         if (message.match) this.setLatestMatch(message.match);
 
         let rosterChanged = false;
+        // Process destroyed before created so same-tick ID reuse (e.g. reset / custom fleet)
+        // removes stale entries first and then registers the replacement ship cleanly.
+        for (const destroyedId of message.destroyed) {
+          if (this.slotByShipId.delete(destroyedId)) {
+            rosterChanged = true;
+          }
+          if (this.metaByShipId.delete(destroyedId)) {
+            rosterChanged = true;
+          }
+        }
+
         for (const created of message.created) {
           if (created.kind !== 'ship') continue;
           const prevSlot = this.slotByShipId.get(created.id);
@@ -244,15 +255,6 @@ export class SimulationBridge {
           }
           this.slotByShipId.set(created.id, created.slot);
           this.metaByShipId.set(created.id, { team: created.team, hull: created.hull });
-        }
-
-        for (const destroyedId of message.destroyed) {
-          if (this.slotByShipId.delete(destroyedId)) {
-            rosterChanged = true;
-          }
-          if (this.metaByShipId.delete(destroyedId)) {
-            rosterChanged = true;
-          }
         }
 
         if (rosterChanged) {

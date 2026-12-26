@@ -15,6 +15,8 @@ export interface WorkerState {
   accumulator: number;
   lastStepTimestamp: number | null;
   emitCombatEvents: boolean;
+  /** Forces the next snapshot to re-emit full destroyed/created ship diffs (used after reset/custom fleet). */
+  forceRosterRefresh: boolean;
   layout: TransformSoALayout | null;
   sharedPages: ReturnType<typeof createSharedTransformPage>[];
   liveBuffer: ArrayBuffer | null;
@@ -49,6 +51,7 @@ export function createWorkerState(): WorkerState {
     accumulator: 0,
     lastStepTimestamp: null,
     emitCombatEvents: true,
+    forceRosterRefresh: false,
     layout: null,
     sharedPages: [],
     liveBuffer: null,

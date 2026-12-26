@@ -144,4 +144,44 @@ describe('worker control synchronization & combat event gating', () => {
       expect(enabled[0].events?.explosions).toHaveLength(1);
     }
   });
+
+  it('re-emits destroyed and created diffs when custom fleet reuses entity IDs with new hulls', () => {
+    const first: WorkerToMainMessage[] = [];
+    emitSnapshot(
+      ws,
+      ws.state!,
+      (m) => first.push(m),
+      (m) => first.push(m),
+    );
+    expect(ws.slotByEntityId.size).toBeGreaterThan(0);
+
+    applyWorkerCustomFleet(
+      ws,
+      {
+        counts: { fighter: 0, corvette: 0, frigate: 0, destroyer: 0, carrier: 1 },
+        formation: 'line',
+        doctrine: 'balanced',
+      },
+      {
+        counts: { fighter: 0, corvette: 0, frigate: 0, destroyer: 1, carrier: 0 },
+        formation: 'line',
+        doctrine: 'balanced',
+      },
+      'annihilation',
+    );
+
+    const afterCustom: WorkerToMainMessage[] = [];
+    emitSnapshot(
+      ws,
+      ws.state!,
+      (m) => afterCustom.push(m),
+      (m) => afterCustom.push(m),
+    );
+    const snap = afterCustom[0];
+    expect(snap?.type).toBe('snapshot');
+    if (snap?.type === 'snapshot') {
+      expect(snap.destroyed.length).toBeGreaterThan(0);
+      expect(snap.created.map((c) => c.hull).sort()).toEqual(['carrier', 'destroyer']);
+    }
+  });
 });

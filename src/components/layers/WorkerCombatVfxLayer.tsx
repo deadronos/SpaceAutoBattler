@@ -24,6 +24,7 @@ const MAX_WORKER_SHIELD_RIPPLES = 64;
 const EXPLOSION_LIFETIME_SECONDS = 0.85;
 const SHIELD_RIPPLE_LIFETIME_SECONDS = 0.45;
 const UP_AXIS = new Vector3(0, 1, 0);
+const FORWARD_AXIS = new Vector3(0, 0, 1);
 
 interface ActiveWorkerExplosion {
   position: [number, number, number];
@@ -265,7 +266,7 @@ export function WorkerCombatVfxLayer(): ReactElement {
           (views.positions[posOffset + 1] ?? 0) + dirVec.y * radius,
           (views.positions[posOffset + 2] ?? 0) + dirVec.z * radius,
         );
-        quat.setFromUnitVectors(UP_AXIS, dirVec);
+        quat.setFromUnitVectors(FORWARD_AXIS, dirVec);
         dummy.quaternion.copy(quat);
         const rippleScale = radius * (0.6 + progress * 0.9) * Math.max(0.4, ripple.amp);
         dummy.scale.setScalar(rippleScale);

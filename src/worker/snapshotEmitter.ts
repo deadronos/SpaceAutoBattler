@@ -44,8 +44,11 @@ export function computeShipDiffs(
   const created: CreatedEntity[] = [];
   const destroyed: number[] = [];
 
-  for (const id of ws.slotByEntityId.keys()) {
-    if (currentIds.has(id)) continue;
+  const forceRefresh = ws.forceRosterRefresh;
+  ws.forceRosterRefresh = false;
+
+  for (const id of Array.from(ws.slotByEntityId.keys())) {
+    if (!forceRefresh && currentIds.has(id)) continue;
     destroyed.push(id);
     freeSlot(ws, id);
     ws.lastRippleTimeByShipId.delete(id);
