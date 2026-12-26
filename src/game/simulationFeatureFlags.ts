@@ -19,32 +19,27 @@ export function shouldEnableWorkerSimulation(): boolean {
 }
 
 /**
- * Worker-driven ship rendering is enabled by default in render-only mode,
- * or via `?sim_worker_render` / `?sim_worker_render_only`.
- * Disabled when `?sim_worker` (without render flags) runs in shadow-only mode
- * or when main-thread fallback is active.
+ * Worker-driven ship rendering is opt-in via `?sim_worker_render` or
+ * `?sim_worker_render_only`. The default keeps the full main-thread renderer
+ * and its GLTF models, shields, turrets, projectiles, and visual effects.
  */
 export function shouldRenderWorkerShips(): boolean {
   if (shouldForceMainThreadSimulation()) return false;
   if (readBooleanParam('sim_worker_render') || readBooleanParam('sim_worker_render_only')) {
     return true;
   }
-  if (readBooleanParam('sim_worker')) return false;
-  return true;
+  return false;
 }
 
 /**
- * Render worker ships only (no local simulation).
- * Enabled by default when Web Workers are available and `?sim_main_thread` is
- * not set, or explicitly via `?sim_worker_render_only`.
- * Disabled when `?sim_worker` or `?sim_worker_render` is set without
- * `?sim_worker_render_only`, or when main-thread fallback is active.
+ * Render worker ships only (no local simulation), explicitly via
+ * `?sim_worker_render_only`. Every other worker mode remains a hybrid/shadow
+ * simulation and keeps the canonical main-thread renderer.
  */
 export function shouldRenderWorkerShipsOnly(): boolean {
   if (shouldForceMainThreadSimulation()) return false;
   if (readBooleanParam('sim_worker_render_only')) return true;
-  if (readBooleanParam('sim_worker') || readBooleanParam('sim_worker_render')) return false;
-  return true;
+  return false;
 }
 
 /** Worker debug logging via `?sim_worker_debug`. */

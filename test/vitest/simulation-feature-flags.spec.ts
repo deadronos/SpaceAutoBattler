@@ -29,14 +29,14 @@ afterEach(() => {
 });
 
 describe('worker simulation feature flags', () => {
-  it('promotes render-only worker mode to default when Worker is available', () => {
+  it('keeps the full main-thread renderer as the default when Worker is available', () => {
     vi.stubGlobal('Worker', class FakeWorker {});
     setSearch('');
 
     expect(shouldForceMainThreadSimulation()).toBe(false);
     expect(shouldEnableWorkerSimulation()).toBe(true);
-    expect(shouldRenderWorkerShips()).toBe(true);
-    expect(shouldRenderWorkerShipsOnly()).toBe(true);
+    expect(shouldRenderWorkerShips()).toBe(false);
+    expect(shouldRenderWorkerShipsOnly()).toBe(false);
   });
 
   it('enables the worker for every worker mode, including render-only', () => {

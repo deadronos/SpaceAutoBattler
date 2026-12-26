@@ -1,30 +1,57 @@
 import { describe, expect, test } from 'vitest';
 import {
-  createWorkerShipGeometry,
-  getWorkerShipVisualScale,
+  buildWorkerShipRoster,
+  getWorkerModelScale,
+  getWorkerTeamColor,
 } from '../../../src/components/layers/WorkerShipsLayer.js';
 
-describe('getWorkerShipVisualScale', () => {
-  test('makes worker ship markers legible at the battlefield camera distance', () => {
-    expect(getWorkerShipVisualScale(0.8)).toBeCloseTo(9.6);
-    expect(getWorkerShipVisualScale(1.7)).toBeCloseTo(20.4);
-  });
-
-  test('enforces the impostor visibility floor for small or invalid scales', () => {
-    expect(getWorkerShipVisualScale(0.2)).toBe(8);
-    expect(getWorkerShipVisualScale(Number.NaN)).toBe(8);
+describe('getWorkerTeamColor', () => {
+  test('provides distinct renderer colors for both teams', () => {
+    expect(getWorkerTeamColor('blue')).not.toBe(getWorkerTeamColor('red'));
   });
 });
 
-describe('createWorkerShipGeometry', () => {
-  test('provides white vertex colors for instance team colors to multiply', () => {
-    const geometry = createWorkerShipGeometry();
+describe('getWorkerModelScale', () => {
+  test('matches the nested root and visual scale used by the regular GLTF renderer', () => {
+    expect(getWorkerModelScale(0.8)).toBeCloseTo(0.64);
+    expect(getWorkerModelScale(1.7)).toBeCloseTo(2.89);
+  });
 
-    expect(geometry.getAttribute('color')).toBeDefined();
-    expect(Array.from(geometry.getAttribute('color').array).every((value) => value === 1)).toBe(
-      true,
-    );
+  test('falls back to unit scale for invalid worker values', () => {
+    expect(getWorkerModelScale(Number.NaN)).toBe(1);
+  });
+});
 
-    geometry.dispose();
+describe('buildWorkerShipRoster', () => {
+  test('preserves hull and team metadata for each worker ship model', () => {
+    const slots = new Map([
+      [11, 4],
+      [7, 1],
+    ]);
+    const meta = new Map([
+      [11, { team: 'red' as const, hull: 'carrier' as const }],
+      [7, { team: 'blue' as const, hull: 'fighter' as const }],
+    ]);
+
+    expect(buildWorkerShipRoster(slots, meta, 10)).toEqual([
+      { id: 7, slot: 1, team: 'blue', hull: 'fighter' },
+      { id: 11, slot: 4, team: 'red', hull: 'carrier' },
+    ]);
+  });
+
+  test('skips incomplete entries and respects renderer capacity', () => {
+    const slots = new Map([
+      [3, 0],
+      [9, 1],
+      [12, 2],
+    ]);
+    const meta = new Map([
+      [3, { team: 'blue' as const, hull: 'fighter' as const }],
+      [12, { team: 'red' as const, hull: 'destroyer' as const }],
+    ]);
+
+    expect(buildWorkerShipRoster(slots, meta, 1)).toEqual([
+      { id: 3, slot: 0, team: 'blue', hull: 'fighter' },
+    ]);
   });
 });
