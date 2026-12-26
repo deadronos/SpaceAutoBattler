@@ -2,7 +2,14 @@ import { describe, expect, test } from 'vitest';
 import {
   buildWorkerShipRoster,
   getWorkerModelScale,
+  getWorkerTeamColor,
 } from '../../../src/components/layers/WorkerShipsLayer.js';
+
+describe('getWorkerTeamColor', () => {
+  test('provides distinct renderer colors for both teams', () => {
+    expect(getWorkerTeamColor('blue')).not.toBe(getWorkerTeamColor('red'));
+  });
+});
 
 describe('getWorkerModelScale', () => {
   test('matches the nested root and visual scale used by the regular GLTF renderer', () => {

@@ -1,11 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import type { Group } from 'three';
+import { DoubleSide, type Group } from 'three';
 import { useOptionalSimulationBridge } from '../../app/context.js';
+import { TEAM_COLORS } from '../../config/renderer.js';
 import type { WorkerShipMeta } from '../../game/SimulationBridge.js';
 import { DEFAULT_TRANSFORM_CAPACITY } from '../../worker/transformsLayout.js';
-import { useShipModel } from '../ship/ShipModel.js';
+import { FALLBACK_RADIUS_BY_HULL, useShipModel } from '../ship/ShipModel.js';
+
+const TEAM_RING_ROTATION = [-Math.PI / 2, 0, 0] as const;
 
 export interface WorkerShipRosterEntry extends WorkerShipMeta {
   id: number;
@@ -15,6 +18,10 @@ export interface WorkerShipRosterEntry extends WorkerShipMeta {
 export function getWorkerModelScale(transformScale: number): number {
   const safeScale = Number.isFinite(transformScale) && transformScale > 0 ? transformScale : 1;
   return safeScale * safeScale;
+}
+
+export function getWorkerTeamColor(team: WorkerShipMeta['team']): string {
+  return TEAM_COLORS[team];
 }
 
 export function buildWorkerShipRoster(
@@ -52,6 +59,8 @@ function WorkerShipModel({ entry }: WorkerShipModelProps): ReactElement {
   const bridge = useOptionalSimulationBridge();
   const groupRef = useRef<Group>(null);
   const { scene } = useShipModel(entry.hull);
+  const teamRingRadius = FALLBACK_RADIUS_BY_HULL[entry.hull];
+  const teamColor = getWorkerTeamColor(entry.team);
 
   useFrame(() => {
     const group = groupRef.current;
@@ -84,6 +93,17 @@ function WorkerShipModel({ entry }: WorkerShipModelProps): ReactElement {
   return (
     <group ref={groupRef} visible={false} dispose={null}>
       {scene ? <primitive object={scene} dispose={null} /> : null}
+      <mesh rotation={TEAM_RING_ROTATION} renderOrder={6}>
+        <ringGeometry args={[teamRingRadius, teamRingRadius * 1.12, 48]} />
+        <meshBasicMaterial
+          color={teamColor}
+          transparent
+          opacity={0.75}
+          side={DoubleSide}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
     </group>
   );
 }
