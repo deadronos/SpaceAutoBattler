@@ -65,7 +65,7 @@
     "pngjs": "^7.0.0",
     "react-test-renderer": "^19.3.1",
     "rollup": "^5.2.1",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
     "vite-plus": "1.12.0",
