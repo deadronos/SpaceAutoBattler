@@ -282,7 +282,7 @@ importers:
         version: 0.28.2
       glob:
         specifier: ^15.0.15
-        version: 15.0.15
+        version: 15.0.20
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -2241,8 +2241,8 @@ packages:
     resolution: {integrity: sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==}
     engines: {node: '>=18'}
 
-  glob@15.0.15:
-    resolution: {integrity: sha512-pCsvw1D5SH+xXpdQlJvTeWpC7KaiRK0B5odOKqhtRa5UgOOWlsfdT62vjwNqALiNhRpsy9EY9WhlkTmdtE2lZg==}
+  glob@15.0.20:
+    resolution: {integrity: sha512-zbhDoU5polLwHCs+HMtGxj9JmcOtIu/hZu1nJ2l5HPpG/63m5/RN+hxbbrkQ482YYTgcOLiU0XL8tTuHACVrzQ==}
     engines: {node: 20 || >=22}
 
   glsl-noise@0.0.0:
@@ -2607,8 +2607,8 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
-  path-scurry@4.1.6:
-    resolution: {integrity: sha512-s/ShmLvkGuw2IJ86bTLN+/CdttmMGWtmRjpgeaWCgisossA+iAxvIGuwaQvmTjNap7GXDgoN6Dan+X9G7z8I1g==}
+  path-scurry@4.1.8:
+    resolution: {integrity: sha512-Mv6fY5Eyc8PaF4BzBYbAWaTzpcF8nEzFF9O6hRVuiPI7TdJg5HYVtqgkilP8HbGAHpfHzI5jtlaB8GDKFMAr3Q==}
     engines: {node: 20 || >=22}
 
   pathe@2.0.3:
@@ -3278,7 +3278,7 @@ snapshots:
       '@types/table': 5.0.0
       '@types/wrap-ansi': 8.1.0
       chalk: 3.0.0
-      glob: 15.0.15
+      glob: 15.0.20
       lodash: 4.18.1
       table: 5.4.6
       winston: 3.10.0
@@ -4567,10 +4567,10 @@ snapshots:
 
   get-east-asian-width@1.7.0: {}
 
-  glob@15.0.15:
+  glob@15.0.20:
     dependencies:
       minimatch: 11.0.27
-      path-scurry: 4.1.6
+      path-scurry: 4.1.8
 
   glsl-noise@0.0.0: {}
 
@@ -4908,7 +4908,7 @@ snapshots:
 
   path-key@3.1.1: {}
 
-  path-scurry@4.1.6: {}
+  path-scurry@4.1.8: {}
 
   pathe@2.0.3: {}
 
@@ -5200,7 +5200,7 @@ snapshots:
   test-exclude@8.0.0:
     dependencies:
       '@istanbuljs/schema': 0.1.6
-      glob: 15.0.15
+      glob: 15.0.20
       minimatch: 11.0.27
 
   text-hex@1.0.0: {}
